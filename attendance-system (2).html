@@ -1,0 +1,1796 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام حضور وإجازات الموظفين</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+<style>
+:root {
+    --bg-main: #f4f6fb; --bg-card: #ffffff; --bg-sidebar: #0f1729; --bg-sidebar-2: #141d35; --border-color: #e6e9f2;
+    --text-primary: #101728; --text-secondary: #667085; --text-muted: #98a2b3;
+    --accent: #4f46e5; --accent-hover: #4338ca; --accent-light: rgba(79,70,229,0.1); --accent-2: #06b6d4;
+    --success: #12b76a; --success-light: rgba(18,183,106,0.12);
+    --warning: #f79009; --warning-light: rgba(247,144,9,0.12);
+    --danger: #f04438; --danger-light: rgba(240,68,56,0.12);
+    --info: #0ea5e9; --info-light: rgba(14,165,233,0.12);
+    --status-work-bg: #e0e7ff; --status-work-txt: #3730a3;
+    --status-absent-bg: #fee4e2; --status-absent-txt: #b42318;
+    --status-travel-bg: #f3e8ff; --status-travel-txt: #6b21a8;
+    --status-sick-bg: #fef0c7; --status-sick-txt: #93370d;
+    --status-paid-bg: #cffafe; --status-paid-txt: #155e75;
+    --status-hbal-bg: #dcfce7; --status-hbal-txt: #166534;
+    --status-hmoney-bg: #fce7f3; --status-hmoney-txt: #9d174d;
+    --status-injury-bg: #ffedd5; --status-injury-txt: #9a3412;
+    --status-unset-bg: #f2f4f7; --status-unset-txt: #667085;
+    --shadow-sm: 0 1px 2px 0 rgba(16,24,40,0.05);
+    --shadow-md: 0 4px 8px -2px rgba(16,24,40,0.08), 0 2px 4px -2px rgba(16,24,40,0.04);
+    --shadow-lg: 0 12px 20px -4px rgba(16,24,40,0.12), 0 4px 8px -4px rgba(16,24,40,0.06);
+    --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 20px;
+}
+[data-theme="dark"] {
+    --bg-main: #0a0e1a; --bg-card: #131a2b; --bg-sidebar: #070a12; --bg-sidebar-2: #0c1220; --border-color: #232d42;
+    --text-primary: #f1f5f9; --text-secondary: #94a3b8; --text-muted: #64748b;
+    --accent: #6366f1; --accent-hover: #818cf8; --accent-light: rgba(99,102,241,0.18); --accent-2: #22d3ee;
+    --success: #22c55e; --success-light: rgba(34,197,94,0.16);
+    --warning: #f59e0b; --warning-light: rgba(245,158,11,0.16);
+    --danger: #f87171; --danger-light: rgba(248,113,113,0.16);
+    --info: #38bdf8; --info-light: rgba(56,189,248,0.16);
+    --status-work-bg: rgba(79,70,229,0.28); --status-work-txt: #a5b4fc;
+    --status-absent-bg: rgba(153,27,27,0.32); --status-absent-txt: #fca5a5;
+    --status-travel-bg: rgba(107,33,168,0.3); --status-travel-txt: #d8b4fe;
+    --status-sick-bg: rgba(146,64,14,0.3); --status-sick-txt: #fcd34d;
+    --status-paid-bg: rgba(21,94,117,0.35); --status-paid-txt: #67e8f9;
+    --status-hbal-bg: rgba(22,101,52,0.32); --status-hbal-txt: #86efac;
+    --status-hmoney-bg: rgba(157,23,77,0.32); --status-hmoney-txt: #f9a8d4;
+    --status-injury-bg: rgba(154,52,18,0.32); --status-injury-txt: #fdba74;
+    --status-unset-bg: rgba(51,65,85,0.35); --status-unset-txt: #94a3b8;
+    --shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.3);
+    --shadow-md: 0 4px 10px -2px rgba(0,0,0,0.45);
+    --shadow-lg: 0 14px 24px -4px rgba(0,0,0,0.55);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+::selection { background: var(--accent); color: #fff; }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+body, .sidebar, .section-card, .calendar-day, button, input, select, textarea, .stat-card, .modal, .nav-item {
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+body { background-color: var(--bg-main); color: var(--text-primary); display: flex; min-height: 100vh; font-size: 0.85rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+.sidebar { width: 240px; background: linear-gradient(180deg, var(--bg-sidebar) 0%, var(--bg-sidebar-2) 100%); color: #fff; padding: 22px 16px; display: flex; flex-direction: column; gap: 22px; box-shadow: var(--shadow-lg); position: sticky; top: 0; height: 100vh; flex-shrink: 0; z-index: 100; }
+.sidebar h2 { font-size: 1.02rem; color: #fff; display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.2px; }
+.sidebar h2 .logo-badge { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%); display: flex; align-items: center; justify-content: center; font-size: 0.95rem; box-shadow: 0 4px 10px -2px rgba(79,70,229,0.5); flex-shrink: 0; }
+.nav-list { list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.nav-item { padding: 10px 12px; border-radius: var(--radius-sm); cursor: pointer; color: #94a3b8; display: flex; align-items: center; gap: 11px; font-weight: 600; font-size: 0.82rem; position: relative; }
+.nav-item i { width: 16px; text-align: center; font-size: 0.88rem; }
+.nav-item:hover { background-color: rgba(255,255,255,0.06); color: #fff; }
+.nav-item.active { color: #fff; background: linear-gradient(90deg, rgba(79,70,229,0.35) 0%, rgba(79,70,229,0.08) 100%); }
+.nav-item.active::before { content: ""; position: absolute; right: 0; top: 4px; bottom: 4px; width: 3px; border-radius: 3px; background: linear-gradient(180deg, var(--accent-2), var(--accent)); }
+.nav-divider { border-top: 1px solid rgba(255,255,255,0.08); margin: 2px 4px; }
+.sidebar-footer { margin-top: auto; font-size: 0.65rem; color: #566073; line-height: 1.6; text-align: center; }
+.main-content { flex: 1; padding: 22px 28px; overflow-y: auto; max-width: 100%; }
+.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; flex-wrap: wrap; gap: 12px; }
+.header h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.4px; }
+.header p.subtitle { color: var(--text-secondary); font-size: 0.75rem; margin-top: 2px; }
+.controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+select, input, button, textarea { padding: 8px 12px; border-radius: var(--radius-sm); border: 1.5px solid var(--border-color); font-size: 0.8rem; outline: none; background-color: var(--bg-card); color: var(--text-primary); font-family: inherit; }
+select:focus, input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+button { background-color: var(--accent); color: #fff; border: 1.5px solid var(--accent); cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+button:hover { background-color: var(--accent-hover); border-color: var(--accent-hover); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+button:active { transform: translateY(0); }
+button:focus-visible { box-shadow: 0 0 0 3px var(--accent-light); }
+button.btn-secondary { background-color: var(--bg-card); color: var(--text-secondary); border-color: var(--border-color); }
+button.btn-secondary:hover { background-color: var(--border-color); color: var(--text-primary); border-color: var(--border-color); }
+button.btn-success { background-color: var(--success); border-color: var(--success); }
+button.btn-success:hover { filter: brightness(0.93); background-color: var(--success); border-color: var(--success); }
+button.btn-danger { background-color: var(--danger); border-color: var(--danger); }
+button.btn-danger:hover { filter: brightness(0.93); background-color: var(--danger); border-color: var(--danger); }
+button.btn-ghost { background: transparent; color: var(--text-secondary); border: 1.5px solid var(--border-color); }
+button.btn-ghost:hover { background: var(--border-color); color: var(--text-primary); transform: translateY(-1px); }
+button.btn-sm { padding: 5px 10px; font-size: 0.74rem; border-radius: var(--radius-sm); }
+button.theme-toggle { padding: 8px 10px; border-radius: var(--radius-sm); background: var(--bg-card); color: var(--text-primary); border: 1.5px solid var(--border-color); }
+button.theme-toggle:hover { background: var(--border-color); }
+.conn-badge { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: var(--bg-card); border: 1.5px solid var(--border-color); color: var(--text-muted); }
+.conn-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); flex-shrink: 0; }
+.conn-badge.online { border-color: rgba(18,183,106,0.3); color: var(--success); background: var(--success-light); }
+.conn-badge.online .conn-dot { background: var(--success); box-shadow: 0 0 0 3px var(--success-light); }
+.conn-badge.offline { border-color: rgba(240,68,56,0.3); color: var(--danger); background: var(--danger-light); }
+.conn-badge.offline .conn-dot { background: var(--danger); box-shadow: 0 0 0 3px var(--danger-light); }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 22px; }
+.stat-card { background: var(--bg-card); padding: 16px 18px; border-radius: var(--radius-md); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); display: flex; align-items: center; gap: 14px; }
+.stat-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); border-color: var(--accent-light); }
+.stat-icon { width: 42px; height: 42px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+.stat-card .stat-body { min-width: 0; }
+.stat-card h3 { font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 4px; font-weight: 600; line-height: 1.35; }
+.stat-card .value { font-size: 1.3rem; font-weight: 700; letter-spacing: -0.3px; }
+.section-tab { display: none; animation: fadeIn 0.25s ease; }
+.section-tab.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.section-card { background: var(--bg-card); border-radius: var(--radius-lg); border: 1px solid var(--border-color); padding: 20px 22px; margin-bottom: 20px; box-shadow: var(--shadow-sm); }
+.section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--border-color); }
+.section-title { font-size: 0.98rem; font-weight: 700; display: flex; align-items: center; gap: 9px; }
+.section-title i { color: var(--accent); font-size: 0.9rem; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-light); border-radius: var(--radius-sm); flex-shrink: 0; }
+.section-hint { font-size: 0.72rem; color: var(--text-muted); display: flex; align-items: center; gap: 5px; }
+.charts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.chart-box { position: relative; height: 240px; width: 100%; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; margin-top: 12px; }
+.calendar-day-header { text-align: center; font-weight: 700; padding: 7px; color: var(--text-secondary); background: var(--bg-main); border-radius: var(--radius-sm); font-size: 0.72rem; }
+.calendar-day { min-height: 68px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 7px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; background: var(--bg-card); position: relative; }
+.calendar-day:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow-md); z-index: 2; }
+.calendar-day.today { border: 2px solid var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+.calendar-day.today::after { content: "اليوم"; position: absolute; top: -8px; left: 50%; transform: translateX(50%); background: var(--accent); color: #fff; font-size: 0.55rem; padding: 1px 6px; border-radius: 999px; font-weight: 700; box-shadow: var(--shadow-sm); }
+.calendar-day.empty { visibility: hidden; cursor: default; }
+.day-num { font-weight: 700; font-size: 0.78rem; }
+.day-weekday { font-size: 0.62rem; color: var(--text-muted); }
+.day-status { align-self: flex-start; padding: 2px 7px; border-radius: 5px; font-size: 0.6rem; font-weight: 700; margin-top: 2px; }
+.status-work { background: var(--status-work-bg); color: var(--status-work-txt); }
+.status-absent { background: var(--status-absent-bg); color: var(--status-absent-txt); }
+.status-travel { background: var(--status-travel-bg); color: var(--status-travel-txt); }
+.status-sick { background: var(--status-sick-bg); color: var(--status-sick-txt); }
+.status-paid { background: var(--status-paid-bg); color: var(--status-paid-txt); }
+.status-hbal { background: var(--status-hbal-bg); color: var(--status-hbal-txt); }
+.status-hmoney { background: var(--status-hmoney-bg); color: var(--status-hmoney-txt); }
+.status-injury { background: var(--status-injury-bg); color: var(--status-injury-txt); }
+.status-unset { background: var(--status-unset-bg); color: var(--status-unset-txt); }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; font-size: 0.7rem; color: var(--text-secondary); padding-top: 14px; border-top: 1px dashed var(--border-color); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.table-wrap { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--border-color); }
+table { width: 100%; border-collapse: collapse; min-width: 320px; background: var(--bg-card); }
+th, td { text-align: right; padding: 11px 14px; border-bottom: 1px solid var(--border-color); font-size: 0.8rem; white-space: nowrap; }
+th { background-color: var(--bg-main); color: var(--text-secondary); font-weight: 700; position: sticky; top: 0; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.3px; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:nth-child(even) { background-color: rgba(102,112,133,0.035); }
+tr.clickable-row { cursor: pointer; }
+tr.clickable-row:hover { background-color: var(--accent-light) !important; }
+.badge { padding: 2px 6px; border-radius: 6px; font-size: 0.68rem; font-weight: 700; }
+.empty-state { text-align: center; padding: 44px 16px; color: var(--text-muted); }
+.empty-state i { font-size: 2.2rem; margin-bottom: 10px; opacity: 0.45; display: block; }
+.search-box { position: relative; }
+.search-box i { position: absolute; top: 50%; transform: translateY(-50%); right: 12px; color: var(--text-muted); font-size: 0.75rem; pointer-events: none; }
+.search-box input { padding-right: 30px; }
+.employee-chip { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.employee-chip .mini-avatar { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; flex-shrink: 0; }
+.period-block { border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 16px; }
+.period-block-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 8px; }
+.period-block-header b { font-size: 0.85rem; }
+.balance-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 0.7rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--success-light); color: var(--success); }
+.modal-overlay { position: fixed; inset: 0; background: rgba(9,13,22,0.55); backdrop-filter: blur(3px); display: none; justify-content: center; align-items: center; z-index: 200; padding: 12px; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--bg-card); border: 1px solid var(--border-color); padding: 20px; border-radius: var(--radius-lg); width: 460px; max-width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg); animation: modalIn 0.18s ease-out; }
+@keyframes modalIn { from{ opacity:0; transform: scale(0.96) translateY(6px);} to{opacity:1; transform:scale(1) translateY(0);} }
+.modal h3 { margin-bottom: 16px; font-size: 1rem; font-weight: 700; padding-bottom: 12px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 8px; }
+.form-group { margin-bottom: 12px; }
+.form-group label { display: block; font-size: 0.73rem; font-weight: 600; margin-bottom: 5px; color: var(--text-secondary); }
+.form-group input, .form-group select { width: 100%; }
+.form-row { display: flex; gap: 10px; }
+.form-row .form-group { flex: 1; }
+.modal-actions { display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end; padding-top: 14px; border-top: 1px solid var(--border-color); }
+.details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; background: var(--bg-main); padding: 14px; border-radius: var(--radius-md); }
+.details-item { display: flex; flex-direction: column; gap: 3px; }
+.details-item .lbl { font-size: 0.68rem; color: var(--text-secondary); font-weight: 600; }
+.details-item .val { font-size: 0.9rem; font-weight: 700; }
+.status-choice-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 9px; margin-top: 12px; }
+.status-choice { justify-content: center; padding: 12px 8px; font-size: 0.72rem; border: 2px solid transparent; border-radius: var(--radius-sm); text-align: center; line-height: 1.3; }
+.status-choice.selected { border-color: var(--text-primary); box-shadow: var(--shadow-sm); }
+#toastHost { position: fixed; bottom: 18px; left: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 300; }
+.toast { background: var(--bg-sidebar); color: #fff; padding: 10px 16px; border-radius: var(--radius-md); font-size: 0.78rem; font-weight: 600; box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 9px; animation: toastIn 0.2s ease-out; max-width: 280px; }
+.toast.success { background: var(--success); }
+.toast.error { background: var(--danger); }
+.toast.info { background: var(--accent); }
+@keyframes toastIn { from{opacity:0; transform: translateX(-12px);} to{opacity:1; transform:translateX(0);} }
+#loadingOverlay { position: fixed; inset: 0; background: var(--bg-main); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; z-index: 500; }
+.spinner { width: 34px; height: 34px; border: 3px solid var(--border-color); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border-width: 0; }
+.loading-error { color: var(--danger); font-size: 0.8rem; text-align: center; max-width: 320px; line-height: 1.6; }
+.loading-error button { margin-top: 10px; }
+
+/* ========== LOGIN ========== */
+#loginOverlay { position: fixed; inset: 0; background: var(--bg-main); z-index: 600; display: none; align-items: center; justify-content: center; padding: 16px; }
+.login-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); padding: 30px 26px; width: 380px; max-width: 100%; text-align: center; animation: modalIn 0.2s ease-out; }
+.login-logo { width: 58px; height: 58px; margin: 0 auto 12px; border-radius: 16px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; box-shadow: 0 6px 14px -4px rgba(79,70,229,0.5); }
+.login-card h2 { font-size: 1.02rem; margin-bottom: 2px; }
+.login-sub { color: var(--text-muted); font-size: 0.68rem; letter-spacing: 1px; margin-bottom: 18px; }
+.login-tabs { display: flex; gap: 6px; background: var(--bg-main); border-radius: var(--radius-sm); padding: 4px; margin-bottom: 16px; }
+.login-tabs button { flex: 1; background: transparent; color: var(--text-secondary); border: none; padding: 8px; justify-content: center; }
+.login-tabs button.active { background: var(--bg-card); color: var(--text-primary); box-shadow: var(--shadow-sm); }
+.login-tabs button:hover { transform: none; }
+#loginFormEmp label, #loginFormAdmin label { display: block; text-align: right; font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+#loginFormEmp select, #loginFormAdmin input { width: 100%; margin-bottom: 12px; }
+.login-note { font-size: 0.66rem; color: var(--text-muted); margin-top: 10px; line-height: 1.6; }
+
+/* ===== GRID ===== */
+#gridTable { min-width: 0; }
+#gridTable th.grid-emp-head, #gridTable td.grid-emp { position: sticky; right: 0; z-index: 3; background: var(--bg-card); box-shadow: -3px 0 5px -3px rgba(0,0,0,0.15); min-width: 180px; text-align: right !important; font-weight: 700; font-size: 0.74rem; }
+#gridTable th.grid-emp-head { z-index: 4; background: var(--bg-main); }
+#gridTable th.grid-day { min-width: 34px; padding: 4px 2px !important; text-align: center !important; font-size: 0.6rem; line-height: 1.35; }
+#gridTable td.grid-cell { min-width: 34px; height: 36px; padding: 2px !important; text-align: center !important; cursor: pointer; font-size: 0.52rem; font-weight: 700; border: 1px solid var(--border-color); }
+#gridTable td.grid-cell:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* ===== ACCRUAL MATRIX ===== */
+.acc-matrix { overflow: auto; max-height: 44vh; border: 1px solid var(--border-color); border-radius: var(--radius-sm); }
+.acc-matrix table { min-width: 0; }
+.acc-matrix th, .acc-matrix td { padding: 4px 6px; font-size: 0.68rem; border-bottom: 1px solid var(--border-color); }
+.acc-matrix th { background: var(--bg-main); text-align: center; position: sticky; top: 0; }
+.acc-matrix input { width: 64px; padding: 4px 6px; font-size: 0.7rem; text-align: center; }
+.acc-emp-col { position: sticky; right: 0; background: var(--bg-card); min-width: 175px; text-align: right !important; font-weight: 700; z-index: 2; }
+
+@media (max-width: 820px) {
+    body { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: relative; flex-direction: row; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border-color); gap: 10px; }
+    .sidebar h2 { font-size: 0.9rem; }
+    .sidebar h2 .logo-badge { width: 28px; height: 28px; }
+    .nav-list { flex-direction: row; gap: 2px; overflow-x: auto; }
+    .nav-divider { display: none; }
+    .nav-item { padding: 7px 10px; font-size: 0.72rem; }
+    .nav-item.active::before { display: none; }
+    .nav-item span { display: none; }
+    .sidebar-footer { display: none; }
+    .main-content { padding: 14px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .stat-card { padding: 11px 12px; }
+    .stat-icon { width: 32px; height: 32px; font-size: 0.85rem; }
+    .stat-card .value { font-size: 1.05rem; }
+    .calendar-day { min-height: 48px; padding: 3px; }
+    .day-num { font-size: 0.68rem; }
+    .day-weekday { display: none; }
+    .day-status { font-size: 0.55rem; padding: 1px 3px; }
+    .status-choice-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+<base target="_blank">
+</head>
+<body>
+
+<div id="loadingOverlay">
+    <div class="spinner"></div>
+    <div id="loadingText" style="color:var(--text-secondary); font-size:0.8rem;">جاري الإتصال بالمزامنة...</div>
+    <div id="loadingError" style="display:none;" class="loading-error"></div>
+</div>
+
+<div id="loginOverlay">
+    <div class="login-card">
+        <div class="login-logo"><i class="fa-solid fa-people-group" aria-hidden="true"></i></div>
+        <h2>نظام حضور وإجازات الموظفين</h2>
+        <p class="login-sub" id="loginCompany">DREAMS RESORTS EGYPT</p>
+        <label for="loginEmail">اسم المستخدم</label><input id="loginEmail" type="text" autocapitalize="none">
+        <label for="loginPass">كلمة المرور</label><input id="loginPass" type="password" onkeydown="if(event.key==='Enter')doLogin()">
+        <button onclick="doLogin()" style="width:100%; justify-content:center;">دخول</button>
+    </div>
+</div>
+
+<div class="sidebar">
+    <h2><span class="logo-badge"><i class="fa-solid fa-people-group" aria-hidden="true"></i></span> <span>حضور الموظفين</span></h2>
+    <ul class="nav-list" role="tablist">
+        <li class="nav-item active admin-only" data-tab="overview" onclick="switchTab('overview', this)" role="tab" aria-selected="true" tabindex="0"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i> <span>نظرة عامة</span></li>
+        <li class="nav-item admin-only" data-tab="grid" onclick="switchTab('grid', this)" role="tab" aria-selected="false" tabindex="0"><i class="fa-solid fa-table-cells" aria-hidden="true"></i> <span>شبكة الحضور</span></li>
+        <li class="nav-item" data-tab="dashboard" onclick="switchTab('dashboard', this)" role="tab" aria-selected="false" tabindex="0"><i class="fa-solid fa-id-card" aria-hidden="true"></i> <span>ملف الموظف</span></li>
+        <li class="nav-item admin-only" data-tab="calendar" onclick="switchTab('calendar', this)" role="tab" aria-selected="false" tabindex="0"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> <span>سجل الفترات (تقويم)</span></li>
+        <li class="nav-item admin-only owner-only" data-tab="periods" onclick="switchTab('periods', this)" role="tab" aria-selected="false" tabindex="0"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> <span>إدارة الفترات</span></li>
+        <li class="nav-divider admin-only"></li>
+        <li class="nav-item admin-only owner-only" data-tab="employees" onclick="switchTab('employees', this)" role="tab" aria-selected="false" tabindex="0"><i class="fa-solid fa-users-gear" aria-hidden="true"></i> <span>الموظفون</span></li>
+        <li class="nav-item admin-only owner-only" data-tab="settings" onclick="switchTab('settings', this)" role="tab" aria-selected="false" tabindex="0"><i class="fa-solid fa-sliders" aria-hidden="true"></i> <span>الإعدادات</span></li>
+    </ul>
+    <div class="sidebar-footer">نظام إدارة حضور وإجازات الموظفين</div>
+</div>
+
+<div class="main-content">
+    <div class="header">
+        <div>
+            <h1 id="pageTitle">حضور وإجازات الموظفين</h1>
+            <p class="subtitle" id="pageSub">تحميل البيانات...</p>
+        </div>
+        <div class="controls">
+            <button class="theme-toggle" onclick="toggleTheme()" title="تغيير المظهر" aria-label="تغيير المظهر"><i class="fa-solid fa-moon" id="themeIcon"></i></button>
+            <button class="btn-ghost" id="logoutBtn" onclick="logout()" style="display:none;" title="تسجيل الخروج"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> خروج</button>
+            <div class="conn-badge" id="connBadge"><span class="conn-dot"></span><span id="connText">جاري الاتصال...</span></div>
+            <label for="employeeSelect" class="sr-only">اختيار الموظف</label>
+            <select id="employeeSelect" onchange="onEmployeeSelectChange()"></select>
+            <label for="periodSelect" class="sr-only">اختيار الفترة</label>
+            <select id="periodSelect" onchange="onPeriodSelectChange()"></select>
+            <button class="btn-success admin-only" id="addPeriodBtn" onclick="openPeriodModal()"><i class="fa-solid fa-plus" aria-hidden="true"></i> فترة جديدة</button>
+        </div>
+    </div>
+
+    <!-- ===== OVERVIEW ===== -->
+    <div id="tab-overview" class="section-tab active">
+        <div class="stats-grid" id="overviewStatsGrid"></div>
+        <div class="section-card">
+            <div class="section-header">
+                <div class="section-title"><i class="fa-solid fa-users" aria-hidden="true"></i> كل الموظفين</div>
+                <div class="section-hint"><i class="fa-regular fa-circle-info" aria-hidden="true"></i> انقر على أي موظف لعرض ملفه الكامل</div>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">الموظف</th>
+                            <th scope="col">القسم</th>
+                            <th scope="col">رصيد الإجازات</th>
+                            <th scope="col">أيام الحضور</th>
+                            <th scope="col">الغياب</th>
+                            <th scope="col">المرضي</th>
+                            <th scope="col">إصابة عمل</th>
+                            <th scope="col">بدل نقدي (أيام)</th>
+                            <th scope="col" style="text-align:center;">خيارات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="overviewTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ATTENDANCE GRID ===== -->
+    <div id="tab-grid" class="section-tab">
+        <div class="section-card">
+            <div class="section-header">
+                <div class="section-title"><i class="fa-solid fa-table-cells" aria-hidden="true"></i> شبكة الحضور الشهرية</div>
+                <div class="controls">
+                    <label for="gridPeriodSelect" class="sr-only">الفترة</label>
+                    <select id="gridPeriodSelect" onchange="onGridPeriodChange()"></select>
+                    <label for="gridMonthSelect" class="sr-only">الشهر</label>
+                    <select id="gridMonthSelect" onchange="renderGrid()"></select>
+                    <button class="btn-secondary btn-sm" id="btnMarkAllWork" onclick="markAllWork()"><i class="fa-solid fa-check-double" aria-hidden="true"></i> تسجيل الكل حضور للشهر</button>
+                </div>
+            </div>
+            <div class="section-hint" style="margin-bottom:10px;"><i class="fa-regular fa-circle-info" aria-hidden="true"></i> كل سطر موظف وكل عمود يوم — انقر أي مربع لتغيير حالته</div>
+            <div class="controls" style="margin-bottom:10px">
+                <label><input type="checkbox" id="pickAll" onchange="pickEveryone(this.checked)"> تحديد الكل (<span id="pickCount">0</span>)</label>
+                <select id="bulkStatus"></select> من <input type="date" id="bulkFrom"> إلى <input type="date" id="bulkTo">
+                <button onclick="applyBulk()">تطبيق على المحددين</button>
+            </div>
+            <div class="table-wrap" id="gridHost"></div>
+        </div>
+    </div>
+
+    <!-- ===== EMPLOYEE DASHBOARD ===== -->
+    <div id="tab-dashboard" class="section-tab">
+        <div id="dashboardEmpty"></div>
+        <div id="dashboardContent" style="display:none;">
+            <div class="stats-grid" id="dashStatsGrid"></div>
+            <div class="section-card" id="dashCalendarCard">
+                <div class="section-header">
+                    <div class="section-title"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i> الفترة الحالية</div>
+                    <div class="section-hint" id="dashCalHint"><i class="fa-regular fa-circle-info" aria-hidden="true"></i> انقر على اليوم لتغيير حالته</div>
+                </div>
+                <div id="dashCalendarBody"></div>
+            </div>
+            <div class="section-card">
+                <div class="section-header"><div class="section-title"><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> تحليلات الموظف</div></div>
+                <div class="charts-row">
+                    <div class="chart-box"><canvas id="statusChart"></canvas></div>
+                    <div class="chart-box"><canvas id="balanceChart"></canvas></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== FULL CALENDAR HISTORY ===== -->
+    <div id="tab-calendar" class="section-tab">
+        <div id="calendarEmpty"></div>
+        <div id="calendarListBody"></div>
+    </div>
+
+    <!-- ===== PERIODS MANAGEMENT ===== -->
+    <div id="tab-periods" class="section-tab">
+        <div class="section-card">
+            <div class="section-header">
+                <div class="section-title"><i class="fa-solid fa-table-list" aria-hidden="true"></i> فترات الموظفين (المشتركة)</div>
+                <button class="btn-secondary btn-sm" onclick="exportExcelMultiSheet()"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> تصدير Excel لكل البيانات</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col" style="width: 50px;">#</th>
+                            <th scope="col">الفترة (مشتركة لكل الموظفين)</th>
+                            <th scope="col">الاستحقاق الافتراضي</th>
+                            <th scope="col">الأيام / الأشهر</th>
+                            <th scope="col" style="width: 130px; text-align: center;">خيارات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="periodsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== EMPLOYEES MANAGEMENT ===== -->
+    <div id="tab-employees" class="section-tab">
+        <div class="section-card">
+            <div class="section-header">
+                <div class="section-title"><i class="fa-solid fa-users-gear" aria-hidden="true"></i> إدارة الموظفين</div>
+                <button class="btn-success btn-sm" id="btnAddEmp" onclick="openEmployeeModal()"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> إضافة موظف</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">الرقم</th>
+                            <th scope="col">الاسم</th>
+                            <th scope="col">القسم</th>
+                            <th scope="col">الرصيد الافتتاحي</th>
+                            <th scope="col">عدد الفترات المسجلة</th>
+                            <th scope="col" style="width: 150px; text-align: center;">خيارات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="employeesTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SETTINGS ===== -->
+    <div id="tab-settings" class="section-tab">
+        <div class="section-card">
+            <div class="section-header"><div class="section-title"><i class="fa-solid fa-building" aria-hidden="true"></i> إعدادات عامة</div></div>
+            <div class="form-row">
+                <div class="form-group"><label for="setCompanyName">اسم الشركة / الجهة</label><input id="setCompanyName" type="text"></div>
+                <div class="form-group"><label for="setDefaultAccrual">الاستحقاق الشهري الافتراضي المقترح لكل فترة جديدة (يوم)</label><input id="setDefaultAccrual" type="number" step="0.01"></div>
+            </div>
+            <button class="btn-success" onclick="saveSettings()"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> حفظ الإعدادات</button>
+        </div>
+
+        <div class="section-card">
+            <div class="section-header"><div class="section-title">المستخدمون (تسجيل الحضور فقط)</div></div>
+            <div class="controls"><input id="uName" placeholder="الاسم"><input id="uMail" placeholder="اسم المستخدم (مثال: ali)" autocapitalize="none"><input id="uPass" type="password" placeholder="كلمة مرور (6 على الأقل)"><button onclick="addUser()">إضافة مستخدم</button></div>
+            <div id="usersList"></div>
+        </div>
+
+        <div class="section-card">
+            <div class="section-header"><div class="section-title"><i class="fa-solid fa-database" aria-hidden="true"></i> النسخ الاحتياطي والأمان</div></div>
+            <p style="color:var(--text-secondary); margin-bottom:12px; font-size:0.75rem;">تُحفظ كافة التغييرات مباشرة وبشكل آمن على قاعدة بيانات Firebase الخاصة بهذا النظام.</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn-secondary btn-sm" onclick="exportJSON()"><i class="fa-solid fa-download" aria-hidden="true"></i> تصدير نسخة احتياطية JSON</button>
+                <button class="btn-ghost btn-sm" onclick="document.getElementById('importFile').click()"><i class="fa-solid fa-upload" aria-hidden="true"></i> استيراد نسخة احتياطية</button>
+                <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importJSON(event)">
+                <button class="btn-danger btn-sm" onclick="confirmClearAll()"><i class="fa-solid fa-trash" aria-hidden="true"></i> مسح كل البيانات نهائياً</button>
+            </div>
+        </div>
+
+        <div class="section-card">
+            <div class="section-header"><div class="section-title"><i class="fa-solid fa-palette" aria-hidden="true"></i> دليل حالات اليوم</div></div>
+            <div class="legend" id="settingsLegend" style="border-top:none; padding-top:0; margin-top:0;"></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="periodModal" role="dialog" aria-modal="true" aria-labelledby="periodModalTitle">
+    <div class="modal" style="width:720px;">
+        <h3 id="periodModalTitle"><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> إضافة فترة جديدة</h3>
+        <div class="form-group"><label for="pEmployeeName">الفترة تنطبق على</label><input id="pEmployeeName" type="text" disabled></div>
+        <div class="form-row">
+            <div class="form-group"><label for="pStart">تاريخ البداية</label><input type="date" id="pStart" onchange="buildAccrualMatrix()"></div>
+            <div class="form-group"><label for="pEnd">تاريخ النهاية</label><input type="date" id="pEnd" onchange="buildAccrualMatrix()"></div>
+        </div>
+        <div class="form-group"><label for="pAccrual">الاستحقاق الشهري الافتراضي (للشهور دون إدخال يدوي)</label><input type="number" step="0.01" id="pAccrual" placeholder="0" onchange="buildAccrualMatrix()"></div>
+        <div class="form-group"><label>الاستحقاق اليدوي لكل موظف شهرياً — عدّل أي خانة ثم احفظ</label><div class="acc-matrix" id="pAccrualMatrix"></div></div>
+        <div class="modal-actions">
+            <button class="btn-secondary" onclick="closeModal('periodModal')">إلغاء</button>
+            <button class="btn-success" id="periodSaveBtn" onclick="savePeriodForm()">حفظ</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="periodDetailsModal" role="dialog" aria-modal="true">
+    <div class="modal">
+        <h3><i class="fa-solid fa-calendar-week" aria-hidden="true"></i> تفاصيل الفترة</h3>
+        <div id="periodDetailsBody"></div>
+        <div class="modal-actions" id="periodDetailsActions"></div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="employeeModal" role="dialog" aria-modal="true" aria-labelledby="employeeModalTitle">
+    <div class="modal">
+        <h3 id="employeeModalTitle"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> إضافة موظف جديد</h3>
+        <div class="form-row">
+            <div class="form-group"><label for="eCode">رقم الموظف (الكود)</label><input id="eCode" type="text" placeholder="مثال: 16229"></div>
+            <div class="form-group"><label for="eName">اسم الموظف</label><input id="eName" type="text" placeholder="مثال: محمد أحمد"></div>
+        </div>
+        <div class="form-group"><label for="eDept">القسم / الوظيفة (اختياري)</label><input id="eDept" type="text"></div>
+        <div class="form-group"><label for="eOpeningBalance">الرصيد الافتتاحي للإجازات (يوم)</label><input id="eOpeningBalance" type="number" step="0.01" value="0"></div>
+        <div class="modal-actions">
+            <button class="btn-secondary" onclick="closeModal('employeeModal')">إلغاء</button>
+            <button class="btn-success" id="employeeSaveBtn" onclick="saveEmployeeForm()">حفظ</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="statusModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+        <h3 id="modalTitle"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> تحديد حالة اليوم</h3>
+        <div class="status-choice-grid" id="statusChoiceGrid"></div>
+        <div class="modal-actions">
+            <button class="btn-secondary" onclick="closeModal('statusModal')">إغلاق</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal" style="width:340px;">
+        <h3 id="confirmTitle">تأكيد الإجراء</h3>
+        <p id="confirmMessage" style="color:var(--text-secondary); font-size:0.75rem; margin-bottom: 8px;"></p>
+        <div class="modal-actions">
+            <button class="btn-secondary" onclick="closeModal('confirmModal')">إلغاء</button>
+            <button class="btn-danger" id="confirmYesBtn">تأكيد الحذف</button>
+        </div>
+    </div>
+</div>
+
+<div id="toastHost" role="status" aria-live="polite"></div>
+
+<script>
+/* ========== THEME ========== */
+function initTheme() {
+    var savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    updateThemeIcon(savedTheme);
+}
+function toggleTheme() {
+    var currentTheme = document.documentElement.getAttribute('data-theme');
+    var newTheme = currentTheme === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', newTheme);
+    localStorage.setItem('theme', newTheme);
+    updateThemeIcon(newTheme);
+    renderCharts();
+}
+function updateThemeIcon(theme) {
+    document.getElementById('themeIcon').className = theme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+}
+initTheme();
+
+/* ========== FIREBASE INIT ========== */
+var firebaseConfig = {
+  databaseURL: "https://ccdreamsattendancebye2-default-rtdb.firebaseio.com/"
+};
+
+var db, settingsRef, periodsRef, employeesRef;
+var firebaseInitError = null;
+
+try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    settingsRef = db.ref('attn_multi/settings');
+    periodsRef = db.ref('attn_multi/periods');
+    employeesRef = db.ref('attn_multi/employees');
+} catch (e) {
+    firebaseInitError = e.message;
+    console.error('Firebase init error:', e);
+}
+
+/* ========== CONSTANTS & STATE ========== */
+var DEFAULT_SETTINGS = { companyName: 'DREAMS RESORTS EGYPT', defaultAccrual: 2.5 };
+var STATUS_META = {
+    work:            { label: 'حضور',                        short: 'حضور',    cls: 'status-work' },
+    absent:          { label: 'غياب',                        short: 'غياب',    cls: 'status-absent' },
+    travel:          { label: 'سفر / مأمورية',                short: 'سفر',     cls: 'status-travel' },
+    sick:            { label: 'إجازة مرضية',                  short: 'مرضي',    cls: 'status-sick' },
+    paid_leave:      { label: 'إجازة مدفوعة الأجر',            short: 'إجازة',   cls: 'status-paid' },
+    holiday_balance: { label: 'بدل رسمية (يزيد الرصيد)',       short: 'بدل رصيد', cls: 'status-hbal' },
+    holiday_money:   { label: 'بدل رسمية (نقدي للمرتب)',       short: 'بدل نقدي', cls: 'status-hmoney' },
+    injury:          { label: 'إجازة إصابة عمل',               short: 'إصابة',   cls: 'status-injury' },
+    unset:           { label: 'غير مسجل',                     short: '—',       cls: 'status-unset' }
+};
+var WEEKDAYS = ["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+var MONTH_NAMES = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+var settings = Object.assign({}, DEFAULT_SETTINGS);
+var employees = {};          // { id: {name, code, department, openingBalance} }
+var rawPeriods = [];         // [{id, start, end, accrual, attendance}]
+var periods = [];            // computed global periods
+var lastBalances = {};       // آخر رصيد لكل موظف
+var currentEmployeeId = null;
+var currentPeriodId = null;
+var gridPeriodId = null, gridMonth = null;
+var selectedDayDate = null;
+var selectedDayEmpId = null;
+var editingPeriodId = null;
+var editingEmployeeId = null;
+var firstLoadDone = { settings: false, periods: false, employees: false };
+var conn = { online: navigator.onLine, lastSaved: null };
+var currentUser = null; // {role:'admin'|'employee', empId}
+
+/* ========== UTILITIES — XSS-safe ========== */
+function escapeHtml(text) {
+    if (text == null) return '';
+    return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+function dateRangeArray(start, end) {
+    var out = [];
+    var cur = new Date(start + 'T12:00:00');
+    var last = new Date(end + 'T12:00:00');
+    while (cur <= last) {
+        out.push(cur.toISOString().slice(0, 10));
+        cur = new Date(cur.getTime() + 86400000);
+    }
+    return out;
+}
+function todayISO() { return new Date().toISOString().slice(0, 10); }
+function weekdayOf(dateStr) { return new Date(dateStr + 'T12:00:00').getDay(); }
+function periodsOverlap(s1, e1, s2, e2) { return s1 <= e2 && s2 <= e1; }
+function emptyCounts() { return { work: 0, absent: 0, travel: 0, sick: 0, paid_leave: 0, holiday_balance: 0, holiday_money: 0, injury: 0, unset: 0 }; }
+
+/* ========== UI HELPERS ========== */
+function showToast(message, type) {
+    type = type || 'info';
+    var host = document.getElementById('toastHost');
+    var el = document.createElement('div');
+    el.className = 'toast ' + type;
+    var icon = type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info';
+    el.innerHTML = '<i class="fa-solid ' + icon + '" aria-hidden="true"></i><span>' + escapeHtml(message) + '</span>';
+    host.appendChild(el);
+    setTimeout(function() { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(function() { el.remove(); }, 300); }, 3000);
+}
+var lastFocusedElement = null;
+function openModal(id) {
+    lastFocusedElement = document.activeElement;
+    document.getElementById(id).classList.add('open');
+    var modal = document.querySelector('#' + id + ' .modal');
+    if (modal) {
+        var focusable = modal.querySelector('button, input:not([disabled]), select, textarea');
+        if (focusable) focusable.focus();
+    }
+}
+function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+    if (lastFocusedElement) lastFocusedElement.focus();
+}
+function showConfirm(title, message, onYes) {
+    document.getElementById('confirmTitle').textContent = title;
+    document.getElementById('confirmMessage').textContent = message;
+    var btn = document.getElementById('confirmYesBtn');
+    var newBtn = btn.cloneNode(true);
+    btn.parentNode.replaceChild(newBtn, btn);
+    newBtn.addEventListener('click', function() { closeModal('confirmModal'); onYes(); });
+    openModal('confirmModal');
+}
+function hideLoading() {
+    var ov = document.getElementById('loadingOverlay');
+    if (ov) ov.style.display = 'none';
+}
+function showLoadingError(msg) {
+    document.querySelector('.spinner').style.display = 'none';
+    document.getElementById('loadingText').style.display = 'none';
+    var errDiv = document.getElementById('loadingError');
+    errDiv.style.display = 'block';
+    errDiv.innerHTML = msg + '<br><button class="btn-secondary btn-sm" onclick="location.reload()" style="margin-top:10px;"><i class="fa-solid fa-rotate-right"></i> إعادة المحاولة</button>';
+}
+function hideLoadingIfReady() {
+    if (firstLoadDone.settings && firstLoadDone.periods && firstLoadDone.employees) {
+        hideLoading();
+        maybeSeedInitialData();
+        initLogin();
+    }
+}
+
+setTimeout(function() {
+    if (!firstLoadDone.settings || !firstLoadDone.periods || !firstLoadDone.employees) {
+        if (firebaseInitError) {
+            showLoadingError('فشل الاتصال بقاعدة البيانات.<br>تأكد من إعدادات Firebase.<br><small style="opacity:0.7">' + escapeHtml(firebaseInitError) + '</small>');
+        } else if (!navigator.onLine) {
+            showLoadingError('أنت غير متصل بالإنترنت.<br>تحقق من الاتصال وحاول مرة أخرى.');
+        } else {
+            showLoadingError('الاستجابة بطيئة من الخادم. جاري الاتصال...');
+            setTimeout(function() {
+                if (!firstLoadDone.settings || !firstLoadDone.periods || !firstLoadDone.employees) {
+                    showLoadingError('تعذر الاتصال بقاعدة البيانات بعد عدة محاولات.');
+                }
+            }, 6000);
+        }
+    }
+}, 8000);
+
+function renderConnBadge() {
+    var badge = document.getElementById('connBadge');
+    var text = document.getElementById('connText');
+    badge.classList.remove('online', 'offline');
+    if (!conn.online) {
+        badge.classList.add('offline');
+        text.textContent = 'غير متصل';
+    } else {
+        badge.classList.add('online');
+        var t = conn.lastSaved ? conn.lastSaved.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '—';
+        text.textContent = 'متصل • ' + t;
+    }
+}
+window.addEventListener('online', function() { conn.online = true; renderConnBadge(); showToast('تم استعادة الاتصال', 'info'); });
+window.addEventListener('offline', function() { conn.online = false; renderConnBadge(); showToast('انقطع الاتصال', 'error'); });
+
+/* ========== FIREBASE LISTENERS ========== */
+function startListeners() {
+if (settingsRef) {
+    settingsRef.on('value', function(snap) {
+        conn.lastSaved = new Date();
+        if (snap.exists()) settings = Object.assign({}, DEFAULT_SETTINGS, snap.val());
+        else settingsRef.set(DEFAULT_SETTINGS).catch(function(e) { console.error('Settings write error:', e); });
+        firstLoadDone.settings = true;
+        renderSettingsForm();
+        renderAll();
+        renderConnBadge();
+        hideLoadingIfReady();
+    }, function(err) {
+        console.error('Settings listener error:', err);
+        firstLoadDone.settings = true;
+        hideLoadingIfReady();
+    });
+} else { firstLoadDone.settings = true; hideLoadingIfReady(); }
+
+if (employeesRef) {
+    employeesRef.on('value', function(snap) {
+        conn.lastSaved = new Date();
+        employees = snap.val() || {};
+        firstLoadDone.employees = true;
+        renderAll();
+        renderConnBadge();
+        hideLoadingIfReady();
+    }, function(err) {
+        console.error('Employees listener error:', err);
+        firstLoadDone.employees = true;
+        hideLoadingIfReady();
+    });
+} else { firstLoadDone.employees = true; hideLoadingIfReady(); }
+
+if (periodsRef) {
+    periodsRef.on('value', function(snap) {
+        conn.lastSaved = new Date();
+        var data = snap.val() || {};
+        rawPeriods = Object.keys(data).map(function(id) { return Object.assign({ id: id }, data[id]); });
+        firstLoadDone.periods = true;
+        renderAll();
+        renderConnBadge();
+        hideLoadingIfReady();
+    }, function(err) {
+        console.error('Periods listener error:', err);
+        firstLoadDone.periods = true;
+        hideLoadingIfReady();
+    });
+} else { firstLoadDone.periods = true; hideLoadingIfReady(); }
+
+}
+
+/* ========== SEED SAMPLE DATA IF EMPTY ========== */
+function maybeSeedInitialData() {}
+
+/* ========== BUSINESS LOGIC ========== */
+function computeDerived() {
+    lastBalances = {};
+    empIds().forEach(function(id) { lastBalances[id] = Number(employees[id].openingBalance) || 0; });
+    var list = rawPeriods.filter(function(rp) { return !rp.employeeId; })
+                         .slice().sort(function(a, b) { return a.start > b.start ? 1 : -1; });
+    periods = list.map(function(rp) {
+        var daysList = dateRangeArray(rp.start, rp.end);
+        var attendanceAll = rp.attendance || {};
+        var countsByEmp = {}, balances = {};
+        empIds().forEach(function(empId) {
+            var att = attendanceAll[empId] || {};
+            var counts = emptyCounts();
+            daysList.forEach(function(d) {
+                var st = att[d] || 'unset';
+                if (counts[st] === undefined) st = 'unset';
+                counts[st] = (counts[st] || 0) + 1;
+            });
+            var monthSet = {};
+            daysList.forEach(function(d) { monthSet[d.slice(0, 7)] = true; });
+            var monthsOfPeriod = Object.keys(monthSet).sort();
+            var empAcc = (rp.accruals && rp.accruals[empId] != null) ? rp.accruals[empId] : null;
+            var accrual = 0;
+            if (typeof empAcc === 'number') {
+                accrual = empAcc;
+            } else if (empAcc && typeof empAcc === 'object') {
+                monthsOfPeriod.forEach(function(m) {
+                    accrual += (empAcc[m] != null) ? (Number(empAcc[m]) || 0) : (Number(rp.accrual) || 0);
+                });
+            } else {
+                accrual = (Number(rp.accrual) || 0) * monthsOfPeriod.length;
+            }
+            var opening = lastBalances[empId] || 0;
+            var closing = opening + accrual + counts.holiday_balance - counts.paid_leave;
+            lastBalances[empId] = closing;
+            countsByEmp[empId] = counts;
+            balances[empId] = { opening: opening, closing: closing, accrual: accrual };
+        });
+        return Object.assign({}, rp, {
+            daysList: daysList, days: daysList.length, attendanceAll: attendanceAll,
+            countsByEmp: countsByEmp, balances: balances
+        });
+    });
+}
+function viewForEmp(p, empId) {
+    var b = (p.balances && p.balances[empId]) || { opening: 0, closing: 0, accrual: 0 };
+    var c = (p.countsByEmp && p.countsByEmp[empId]) || emptyCounts();
+    return Object.assign({}, p, {
+        employeeId: empId,
+        attendance: (p.attendanceAll && p.attendanceAll[empId]) || {},
+        counts: c, accrual: b.accrual, leaveOpening: b.opening, leaveClosing: b.closing
+    });
+}
+function getEmployeePeriods(empId) {
+    return periods.map(function(p) { return viewForEmp(p, empId); });
+}
+function getCurrentPeriodForEmployee(empId) {
+    var list = getEmployeePeriods(empId);
+    if (!list.length) return null;
+    var today = todayISO();
+    var active = list.find(function(p) { return today >= p.start && today <= p.end; });
+    if (active) return active;
+    var past = list.filter(function(p) { return p.start <= today; });
+    if (past.length) return past[past.length - 1];
+    return list[0];
+}
+function employeeSummary(empId) {
+    var emp = employees[empId] || {};
+    var list = getEmployeePeriods(empId);
+    var sum = emptyCounts();
+    var totalDays = 0;
+    list.forEach(function(p) {
+        Object.keys(sum).forEach(function(k) { sum[k] += p.counts[k] || 0; });
+        totalDays += p.days;
+    });
+    var balance = (lastBalances[empId] != null) ? lastBalances[empId] : (Number(emp.openingBalance) || 0);
+    return Object.assign(sum, { totalDays: totalDays, balance: balance, periodsCount: list.length });
+}
+function employeeName(id) { return (employees[id] && employees[id].name) || 'موظف غير معروف'; }
+function employeeInitial(id) { var n = employeeName(id).trim(); return n.charAt(0) || '؟'; }
+
+/* ========== AUTH & ROLE LOGIC ========== */
+function isEmployeeRole() { return currentUser && currentUser.role === 'employee'; }
+function guardAdmin() {
+    if (currentUser && currentUser.role === 'admin') return true;
+    showToast('هذه العملية للأدمن فقط', 'error');
+    return false;
+}
+
+function renderLoginSelect() {}
+
+async function hashPass(salt, pass) {
+    var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pass));
+    return Array.from(new Uint8Array(buf)).map(function(b) { return b.toString(16).padStart(2, '0'); }).join('');
+}
+function cleanUser(v) { v = v.trim().toLowerCase(); return /^[^.#$\[\]\/]+$/.test(v) ? v : ''; }
+async function doLogin() {
+    try {
+        var name = cleanUser(document.getElementById('loginEmail').value);
+        var me = name && (await db.ref('attn_multi/users/' + name).get()).val();
+        if (!me || me.hash !== await hashPass(me.salt, document.getElementById('loginPass').value)) { showToast('اسم المستخدم أو كلمة المرور غير صحيحة', 'error'); return; }
+        currentUser = { role: me.role };
+        document.getElementById('loginPass').value = '';
+        initLogin(); startListeners(); switchTab('overview');
+        if (me.role === 'admin') watchUsers();
+    } catch (e) { showToast('خطأ: ' + e.message, 'error'); }
+}
+function logout() { location.reload(); }
+function initLogin() {
+    document.getElementById('loginCompany').textContent = settings.companyName || 'DREAMS RESORTS EGYPT';
+    document.getElementById('loginOverlay').style.display = currentUser ? 'none' : 'flex';
+    document.getElementById('logoutBtn').style.display = currentUser ? 'inline-flex' : 'none';
+    if (currentUser) applyPermissionsUI();
+}
+function applyPermissionsUI() {
+    var isEmp = isEmployeeRole();
+    document.getElementById('logoutBtn').style.display = currentUser ? 'inline-flex' : 'none';
+
+    // إخفاء كافة التبويبات والعناصر الخاصة بالأدمن للمستخدم العادي
+    document.querySelectorAll('.admin-only').forEach(function(el) {
+        el.style.display = isEmp ? 'none' : '';
+    });
+
+    var addPBtn = document.getElementById('addPeriodBtn'); if (addPBtn) addPBtn.style.display = isEmp ? 'none' : 'inline-flex';
+    var addEBtn = document.getElementById('btnAddEmp'); if (addEBtn) addEBtn.style.display = isEmp ? 'none' : 'inline-flex';
+    var markBtn = document.getElementById('btnMarkAllWork'); if (markBtn) markBtn.style.display = isEmp ? 'none' : 'inline-flex';
+    var empSel = document.getElementById('employeeSelect');
+    if (empSel) {
+        empSel.disabled = isEmp;
+        empSel.style.display = isEmp ? 'none' : '';
+    }
+
+    // توجيه المستخدم العادي مباشرة إلى تبويب ملف الموظف فقط
+    document.querySelectorAll('.owner-only').forEach(function(el) { el.style.display = currentUser && currentUser.role === 'admin' ? '' : 'none'; });
+    ['addPeriodBtn', 'btnAddEmp'].forEach(function(id) { var b = document.getElementById(id); if (b && !(currentUser && currentUser.role === 'admin')) b.style.display = 'none'; });
+}
+
+/* ========== TAB SWITCHING ========== */
+function switchTab(tabId, el) {
+    if ((!currentUser || currentUser.role !== 'admin') && ['periods', 'employees', 'settings'].indexOf(tabId) > -1) { tabId = 'overview'; el = null; }
+    if (isEmployeeRole() && tabId !== 'dashboard') {
+        tabId = 'dashboard';
+        el = document.querySelector('.nav-item[data-tab="dashboard"]');
+    }
+    document.querySelectorAll('.nav-item').forEach(function(item) { item.classList.remove('active'); item.setAttribute('aria-selected', 'false'); });
+    document.querySelectorAll('.section-tab').forEach(function(tab) { tab.classList.remove('active'); });
+    if (el) { el.classList.add('active'); el.setAttribute('aria-selected', 'true'); }
+    else {
+        var navEl = document.querySelector('.nav-item[data-tab="' + tabId + '"]');
+        if (navEl) { navEl.classList.add('active'); navEl.setAttribute('aria-selected', 'true'); }
+    }
+    var targetTab = document.getElementById('tab-' + tabId);
+    if (targetTab) targetTab.classList.add('active');
+
+    var titles = {
+        overview: 'نظرة عامة على الموظفين',
+        grid: 'شبكة الحضور الشهرية',
+        dashboard: 'ملف الموظف',
+        calendar: 'سجل الفترات (تقويم)',
+        periods: 'إدارة الفترات',
+        employees: 'إدارة الموظفين',
+        settings: 'إعدادات النظام'
+    };
+    document.getElementById('pageTitle').textContent = titles[tabId] || 'حضور الموظفين';
+
+    if (tabId === 'grid') renderGrid();
+    if (tabId === 'dashboard') renderEmployeeDashboard();
+    if (tabId === 'calendar') renderCalendarHistory();
+    if (tabId === 'periods') renderPeriodsTable();
+    if (tabId === 'employees') renderEmployeesTable();
+    renderCharts();
+}
+
+/* ========== RENDER ALL ========== */
+function renderAll() {
+    computeDerived();
+    renderLoginSelect();
+    renderEmployeeSelect();
+    renderPeriodSelect();
+    renderOverview();
+    renderEmployeeDashboard();
+    renderCalendarHistory();
+    renderPeriodsTable();
+    renderEmployeesTable();
+    renderCharts();
+    renderSettingsLegend();
+    var gridTabEl = document.getElementById('tab-grid');
+    if (gridTabEl && gridTabEl.classList.contains('active')) renderGrid();
+}
+
+/* ========== HEADER SELECTS ========== */
+function renderEmployeeSelect() {
+    var sel = document.getElementById('employeeSelect');
+    var ids = empIds();
+    if (!currentEmployeeId || !employees[currentEmployeeId]) currentEmployeeId = ids.length ? ids[0] : null;
+    if (!ids.length) {
+        sel.innerHTML = '<option value="">لا يوجد موظفون</option>';
+        document.getElementById('pageSub').textContent = 'أضف أول موظف من تبويب "الموظفون"';
+        return;
+    }
+    sel.innerHTML = ids.map(function(id) {
+        return '<option value="' + id + '">' + escapeHtml(employeeName(id)) + '</option>';
+    }).join('');
+    sel.value = currentEmployeeId;
+    document.getElementById('pageSub').textContent = currentEmployeeId ? ('عرض بيانات: ' + employeeName(currentEmployeeId)) : 'اختر موظفاً';
+}
+function onEmployeeSelectChange() {
+    if (isEmployeeRole()) { currentEmployeeId = currentUser.empId; renderAll(); return; }
+    currentEmployeeId = document.getElementById('employeeSelect').value || null;
+    var cp = getCurrentPeriodForEmployee(currentEmployeeId);
+    currentPeriodId = cp ? cp.id : null;
+    renderAll();
+}
+function renderPeriodSelect() {
+    var sel = document.getElementById('periodSelect');
+    var list = currentEmployeeId ? getEmployeePeriods(currentEmployeeId) : [];
+    if (!list.length) {
+        sel.innerHTML = '<option value="">لا توجد فترات</option>';
+        currentPeriodId = null;
+        return;
+    }
+    if (!currentPeriodId || !list.find(function(p) { return p.id === currentPeriodId; })) {
+        var cp = getCurrentPeriodForEmployee(currentEmployeeId);
+        currentPeriodId = cp ? cp.id : list[0].id;
+    }
+    sel.innerHTML = list.map(function(p) {
+        return '<option value="' + p.id + '">' + escapeHtml(p.start) + ' ← ' + escapeHtml(p.end) + '</option>';
+    }).join('');
+    sel.value = currentPeriodId;
+}
+function onPeriodSelectChange() {
+    currentPeriodId = document.getElementById('periodSelect').value || null;
+    renderEmployeeDashboard();
+    renderCharts();
+}
+
+/* ========== OVERVIEW TAB ========== */
+function renderOverview() {
+    var ids = empIds();
+    var grid = document.getElementById('overviewStatsGrid');
+    var totals = { count: ids.length, absent: 0, sick: 0, injury: 0, travel: 0 };
+    ids.forEach(function(id) {
+        var s = employeeSummary(id);
+        totals.absent += s.absent; totals.sick += s.sick; totals.injury += s.injury; totals.travel += s.travel;
+    });
+    var cards = [
+        ['fa-users', 'عدد الموظفين', totals.count, '#4f46e5'],
+        ['fa-user-xmark', 'إجمالي أيام الغياب', totals.absent, '#f04438'],
+        ['fa-briefcase-medical', 'إجمالي الإجازات المرضية', totals.sick, '#d97706'],
+        ['fa-truck-medical', 'إجمالي إجازات إصابة العمل', totals.injury, '#c2410c']
+    ];
+    grid.innerHTML = cards.map(function(c) {
+        return '<div class="stat-card"><div class="stat-icon" style="background:color-mix(in srgb, ' + c[3] + ' 16%, transparent); color:' + c[3] + ';"><i class="fa-solid ' + c[0] + '" aria-hidden="true"></i></div><div class="stat-body"><h3>' + escapeHtml(c[1]) + '</h3><div class="value" style="color:' + c[3] + ';">' + c[2] + '</div></div></div>';
+    }).join('');
+
+    var tbody = document.getElementById('overviewTableBody');
+    if (!ids.length) {
+        tbody.innerHTML = '<tr><td colspan="9"><div class="empty-state"><i class="fa-solid fa-user-plus" aria-hidden="true"></i><div>لا يوجد موظفون بعد. أضف أول موظف من تبويب "الموظفون".</div></div></td></tr>';
+        return;
+    }
+    tbody.innerHTML = ids.map(function(id) {
+        var e = employees[id];
+        var s = employeeSummary(id);
+        return '<tr class="clickable-row" onclick="goToEmployee(&#039;' + id + '&#039;)">' +
+            '<td><span class="employee-chip"><span class="mini-avatar">' + escapeHtml(employeeInitial(id)) + '</span><span class="badge" style="background:var(--accent-light); color:var(--accent);">' + escapeHtml(e.code || '—') + '</span>' + escapeHtml(e.name || 'بدون اسم') + '</span></td>' +
+            '<td>' + escapeHtml(e.department || '—') + '</td>' +
+            '<td><b style="color:var(--success);">' + Number(s.balance).toFixed(2) + '</b> يوم</td>' +
+            '<td>' + s.work + '</td>' +
+            '<td' + (s.absent > 0 ? ' style="color:var(--danger); font-weight:700;"' : '') + '>' + s.absent + '</td>' +
+            '<td>' + s.sick + '</td>' +
+            '<td>' + s.injury + '</td>' +
+            '<td>' + s.holiday_money + '</td>' +
+            '<td style="text-align:center;"><button class="btn-ghost btn-sm" onclick="event.stopPropagation(); goToEmployee(&#039;' + id + '&#039;)"><i class="fa-solid fa-eye" aria-hidden="true"></i> التفاصيل</button></td>' +
+            '</tr>';
+    }).join('');
+}
+function goToEmployee(id) {
+    if (isEmployeeRole() && id !== currentUser.empId) return;
+    currentEmployeeId = id;
+    var cp = getCurrentPeriodForEmployee(id);
+    currentPeriodId = cp ? cp.id : null;
+    renderAll();
+    switchTab('dashboard');
+}
+
+/* ========== EMPLOYEE DASHBOARD TAB ========== */
+function renderEmployeeDashboard() {
+    var emptyEl = document.getElementById('dashboardEmpty');
+    var contentEl = document.getElementById('dashboardContent');
+    if (!currentEmployeeId || !employees[currentEmployeeId]) {
+        emptyEl.innerHTML = '<div class="section-card"><div class="empty-state"><i class="fa-solid fa-id-card" aria-hidden="true"></i><div>اختر موظفاً من القائمة بالأعلى لعرض ملفه.</div></div></div>';
+        contentEl.style.display = 'none';
+        return;
+    }
+    emptyEl.innerHTML = '';
+    contentEl.style.display = 'block';
+
+    var s = employeeSummary(currentEmployeeId);
+    var cards = [
+        ['fa-briefcase', 'أيام الحضور', s.work, '#4f46e5'],
+        ['fa-user-xmark', 'أيام الغياب', s.absent, '#f04438'],
+        ['fa-plane', 'أيام السفر / المأمورية', s.travel, '#7c3aed'],
+        ['fa-briefcase-medical', 'الإجازات المرضية', s.sick, '#d97706'],
+        ['fa-umbrella-beach', 'الإجازات المدفوعة الأجر', s.paid_leave, '#0891b2'],
+        ['fa-arrow-trend-up', 'بدل رسمية (رصيد)', s.holiday_balance, '#15803d'],
+        ['fa-coins', 'بدل رسمية (نقدي)', s.holiday_money, '#be185d'],
+        ['fa-truck-medical', 'إجازات إصابة عمل', s.injury, '#c2410c'],
+        ['fa-scale-balanced', 'رصيد الإجازات الحالي', Number(s.balance).toFixed(2) + ' يوم', '#12b76a'],
+        ['fa-layer-group', 'عدد الفترات المسجلة', s.periodsCount, '#667085']
+    ];
+    document.getElementById('dashStatsGrid').innerHTML = cards.map(function(c) {
+        return '<div class="stat-card"><div class="stat-icon" style="background:color-mix(in srgb, ' + c[3] + ' 16%, transparent); color:' + c[3] + ';"><i class="fa-solid ' + c[0] + '" aria-hidden="true"></i></div><div class="stat-body"><h3>' + escapeHtml(c[1]) + '</h3><div class="value" style="color:' + c[3] + ';">' + escapeHtml(String(c[2])) + '</div></div></div>';
+    }).join('');
+
+    var p = periods.find(function(x) { return x.id === currentPeriodId; }) || null;
+    document.getElementById('dashCalendarBody').innerHTML = buildCalendarHTML(p);
+    var calHint = document.getElementById('dashCalHint');
+    if (calHint) calHint.innerHTML = isEmployeeRole()
+        ? '<i class="fa-regular fa-eye" aria-hidden="true"></i> عرض فقط — لأي تصحيح تواصل مع الإدارة'
+        : '<i class="fa-regular fa-circle-info" aria-hidden="true"></i> انقر على اليوم لتغيير حالته';
+}
+
+function buildCalendarHTML(p) {
+    if (!p) return '<div class="empty-state"><i class="fa-solid fa-calendar-xmark" aria-hidden="true"></i><div>اختر أو أضف فترة للعرض</div></div>';
+    var header = WEEKDAYS.map(function(d) { return '<div class="calendar-day-header">' + escapeHtml(d) + '</div>'; }).join('');
+    var dates = dateRangeArray(p.start, p.end);
+    var leadOffset = weekdayOf(dates[0]);
+    var cells = '';
+    for (var i = 0; i < leadOffset; i++) cells += '<div class="calendar-day empty"></div>';
+    var today = todayISO();
+    var empId = currentEmployeeId;
+    var att = (p.attendanceAll && p.attendanceAll[empId]) || {};
+    dates.forEach(function(d) {
+        var status = att[d] || 'unset';
+        var meta = STATUS_META[status] || STATUS_META.unset;
+        var dayNum = Number(d.slice(8, 10));
+        var wd = WEEKDAYS[weekdayOf(d)];
+        var isToday = d === today ? ' today' : '';
+        var clickAttr = isEmployeeRole() ? '' : ' onclick="openDayModal(&#039;' + escapeHtml(empId) + '&#039;,&#039;' + escapeHtml(p.id) + '&#039;,&#039;' + escapeHtml(d) + '&#039;)"';
+        cells += '<div class="calendar-day' + isToday + '"' + clickAttr + ' title="' + escapeHtml(d) + ' — ' + escapeHtml(meta.label) + '"><div><div class="day-num">' + dayNum + '</div><div class="day-weekday">' + escapeHtml(wd) + '</div></div><span class="day-status ' + meta.cls + '">' + escapeHtml(meta.short) + '</span></div>';
+    });
+    var legend = Object.values(STATUS_META).map(function(m) { return '<span><i class="' + m.cls + '"></i>' + escapeHtml(m.label) + '</span>'; }).join('');
+    return '<div class="calendar-grid">' + header + '</div><div class="calendar-grid">' + cells + '</div><div class="legend">' + legend + '</div>';
+}
+
+/* ========== FULL CALENDAR HISTORY TAB ========== */
+function renderCalendarHistory() {
+    var emptyEl = document.getElementById('calendarEmpty');
+    var listEl = document.getElementById('calendarListBody');
+    if (!currentEmployeeId || !employees[currentEmployeeId]) {
+        emptyEl.innerHTML = '<div class="section-card"><div class="empty-state"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i><div>اختر موظفاً من القائمة بالأعلى لعرض سجل فتراته.</div></div></div>';
+        listEl.innerHTML = '';
+        return;
+    }
+    emptyEl.innerHTML = '';
+    var list = getEmployeePeriods(currentEmployeeId).slice().reverse();
+    if (!list.length) {
+        listEl.innerHTML = '<div class="section-card"><div class="empty-state"><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i><div>لا توجد فترات مسجلة لهذا الموظف بعد.</div></div></div>';
+        return;
+    }
+    listEl.innerHTML = list.map(function(p) {
+        return '<div class="section-card">' +
+            '<div class="section-header">' +
+            '<div class="section-title"><i class="fa-regular fa-calendar" aria-hidden="true"></i>' + escapeHtml(p.start) + ' ← ' + escapeHtml(p.end) + '</div>' +
+            '<span class="balance-pill"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> ' + Number(p.leaveOpening).toFixed(2) + ' ← ' + Number(p.leaveClosing).toFixed(2) + ' يوم</span>' +
+            '</div>' + buildCalendarHTML(p) +
+            '</div>';
+    }).join('');
+}
+
+/* ========== CHARTS ========== */
+var statusChartInstance = null;
+var balanceChartInstance = null;
+function renderCharts() {
+    if (typeof Chart === 'undefined') return;
+    var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    var textColor = isDark ? '#94a3b8' : '#64748b';
+
+    var ctxStatus = document.getElementById('statusChart');
+    if (ctxStatus) {
+        if (!currentEmployeeId) {
+            if (statusChartInstance) { statusChartInstance.destroy(); statusChartInstance = null; }
+        } else {
+            var s = employeeSummary(currentEmployeeId);
+            var labels = ['حضور', 'غياب', 'سفر', 'مرضي', 'إجازة مدفوعة', 'بدل رصيد', 'بدل نقدي', 'إصابة عمل'];
+            var data = [s.work, s.absent, s.travel, s.sick, s.paid_leave, s.holiday_balance, s.holiday_money, s.injury];
+            var bgColors = ['#4f46e5', '#f04438', '#7c3aed', '#d97706', '#0891b2', '#15803d', '#be185d', '#c2410c'];
+            if (statusChartInstance) {
+                statusChartInstance.data.datasets[0].data = data;
+                statusChartInstance.options.plugins.legend.labels.color = textColor;
+                statusChartInstance.options.plugins.title.color = textColor;
+                statusChartInstance.update();
+            } else {
+                statusChartInstance = new Chart(ctxStatus, {
+                    type: 'doughnut',
+                    data: { labels: labels, datasets: [{ data: data, backgroundColor: bgColors }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: textColor, font: { family: 'Cairo', size: 9 } } }, title: { display: true, text: 'توزيع أيام الموظف', color: textColor, font: { family: 'Cairo', size: 11 } } } }
+                });
+            }
+        }
+    }
+
+    var ctxBal = document.getElementById('balanceChart');
+    if (ctxBal) {
+        if (!currentEmployeeId) {
+            if (balanceChartInstance) { balanceChartInstance.destroy(); balanceChartInstance = null; }
+        } else {
+            var list = getEmployeePeriods(currentEmployeeId);
+            var labels2 = list.map(function(p) { return p.start; });
+            var data2 = list.map(function(p) { return Number(p.leaveClosing.toFixed(2)); });
+            if (balanceChartInstance) {
+                balanceChartInstance.data.labels = labels2;
+                balanceChartInstance.data.datasets[0].data = data2;
+                balanceChartInstance.options.scales.x.ticks.color = textColor;
+                balanceChartInstance.options.scales.y.ticks.color = textColor;
+                balanceChartInstance.options.plugins.title.color = textColor;
+                balanceChartInstance.update();
+            } else {
+                balanceChartInstance = new Chart(ctxBal, {
+                    type: 'line',
+                    data: { labels: labels2, datasets: [{ label: 'رصيد الإجازات', data: data2, borderColor: '#12b76a', backgroundColor: 'rgba(18,183,106,0.15)', tension: 0.3, fill: true }] },
+                    options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { color: textColor, font: { size: 9 } } }, y: { ticks: { color: textColor, font: { size: 9 } } } }, plugins: { legend: { display: false }, title: { display: true, text: 'تطور رصيد الإجازات عبر الفترات', color: textColor, font: { family: 'Cairo', size: 11 } } } }
+                });
+            }
+        }
+    }
+}
+
+/* ========== PERIODS TABLE ========== */
+function renderPeriodsTable() {
+    var tbody = document.getElementById('periodsTableBody');
+    if (!periods.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:20px; color:var(--text-muted);">لا توجد فترات مسجلة — أنشئ فترة جديدة لكل الموظفين</td></tr>';
+        return;
+    }
+    tbody.innerHTML = periods.map(function(p, idx) {
+        var months = gridMonthsOf(p).length;
+        var ov = (p.accruals && Object.keys(p.accruals).length) ? ' <span class="badge" style="background:var(--info-light); color:var(--info);">فردي: ' + Object.keys(p.accruals).length + '</span>' : '';
+        return '<tr class="clickable-row" onclick="openPeriodDetailsModal(&#039;' + escapeHtml(p.id) + '&#039;)">' +
+            '<td><b>' + (idx + 1) + '</b></td>' +
+            '<td><i class="fa-regular fa-calendar-days" style="margin-left:8px; color:var(--accent);" aria-hidden="true"></i><b>' + escapeHtml(p.start) + '</b> ← <b>' + escapeHtml(p.end) + '</b></td>' +
+            '<td>' + Number(p.accrual || 0).toFixed(2) + ' يوم' + ov + '</td>' +
+            '<td>' + p.days + ' يوم / ' + months + ' شهر</td>' +
+            '<td style="text-align:center; white-space:nowrap;">' +
+            '<button class="btn-ghost btn-sm" onclick="event.stopPropagation(); openPeriodInGrid(&#039;' + escapeHtml(p.id) + '&#039;)" title="شبكة الحضور"><i class="fa-solid fa-table-cells" aria-hidden="true"></i></button> ' +
+            '<button class="btn-ghost btn-sm" onclick="event.stopPropagation(); openPeriodDetailsModal(&#039;' + escapeHtml(p.id) + '&#039;)" title="التفاصيل"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>' +
+            '</td></tr>';
+    }).join('');
+}
+function openPeriodDetailsModal(id) {
+    if (!id) return;
+    var p = periods.find(function(x) { return x.id === id; });
+    if (!p) return;
+    var totals = emptyCounts();
+    Object.keys(p.countsByEmp).forEach(function(eid) {
+        Object.keys(totals).forEach(function(k) { totals[k] += (p.countsByEmp[eid][k] || 0); });
+    });
+    var overrides = '<div style="font-size:0.7rem; font-weight:700; color:var(--text-secondary); margin-top:4px;">استحقاق كل موظف في الفترة:</div><div style="max-height:120px; overflow-y:auto; border:1px solid var(--border-color); border-radius:8px; padding:6px 10px; margin-top:6px; font-size:0.7rem;">' +
+        Object.keys(p.balances || {}).map(function(eid) {
+            return '<div style="display:flex; justify-content:space-between; padding:2px 0;"><span>' + escapeHtml(employeeName(eid)) + '</span><b>' + Number(p.balances[eid].accrual).toFixed(2) + ' يوم</b></div>';
+        }).join('') + '</div>';
+    var body = document.getElementById('periodDetailsBody');
+    var actions = document.getElementById('periodDetailsActions');
+    body.innerHTML =
+        '<div style="text-align:center; margin-bottom:14px; font-weight:700; font-size:1rem; color:var(--accent);">فترة مشتركة — كل الموظفين<br><span style="font-size:0.8rem; color:var(--text-secondary); font-weight:600;">' + escapeHtml(p.start) + ' ← ' + escapeHtml(p.end) + '</span></div>' +
+        '<div class="details-grid">' +
+        '<div class="details-item"><span class="lbl">إجمالي الأيام</span><span class="val">' + p.days + ' يوم</span></div>' +
+        '<div class="details-item"><span class="lbl">عدد الأشهر</span><span class="val">' + gridMonthsOf(p).length + '</span></div>' +
+        '<div class="details-item"><span class="lbl">عدد الموظفين</span><span class="val">' + empIds().length + '</span></div>' +
+        '<div class="details-item"><span class="lbl">الاستحقاق الافتراضي</span><span class="val">' + Number(p.accrual || 0).toFixed(2) + ' يوم</span></div>' +
+        '</div>' +
+        '<div class="details-grid">' +
+        '<div class="details-item"><span class="lbl">أيام الحضور (الكل)</span><span class="val">' + totals.work + '</span></div>' +
+        '<div class="details-item"><span class="lbl">أيام الغياب (الكل)</span><span class="val" style="color:var(--danger);">' + totals.absent + '</span></div>' +
+        '<div class="details-item"><span class="lbl">إجازات مدفوعة (الكل)</span><span class="val">' + totals.paid_leave + '</span></div>' +
+        '<div class="details-item"><span class="lbl">مرضي / إصابة (الكل)</span><span class="val">' + totals.sick + ' / ' + totals.injury + '</span></div>' +
+        '</div>' + overrides;
+    actions.innerHTML =
+        '<button class="btn-secondary" onclick="closeModal(&#039;periodDetailsModal&#039;)">إغلاق</button>' +
+        '<button class="btn-ghost" onclick="closeModal(&#039;periodDetailsModal&#039;); openPeriodInGrid(&#039;' + escapeHtml(p.id) + '&#039;)"><i class="fa-solid fa-table-cells" aria-hidden="true"></i> شبكة الحضور</button>' +
+        (isEmployeeRole() ? '' :
+            '<button class="btn-ghost" onclick="closeModal(&#039;periodDetailsModal&#039;); openPeriodModal(&#039;' + escapeHtml(p.id) + '&#039;)"><i class="fa-solid fa-pen" aria-hidden="true"></i> تعديل</button>' +
+            '<button class="btn-danger" onclick="closeModal(&#039;periodDetailsModal&#039;); confirmDeletePeriod(&#039;' + escapeHtml(p.id) + '&#039;)"><i class="fa-solid fa-trash" aria-hidden="true"></i> حذف</button>'
+        );
+    openModal('periodDetailsModal');
+}
+function openPeriodModal(id) {
+    if (!guardAdmin()) return;
+    id = id || null;
+    editingPeriodId = id;
+    var title = document.getElementById('periodModalTitle');
+    document.getElementById('pEmployeeName').value = 'كل الموظفين — فترة مشتركة';
+    if (id) {
+        var p = periods.find(function(x) { return x.id === id; });
+        if (!p) return;
+        title.innerHTML = '<i class="fa-solid fa-pen" aria-hidden="true"></i> تعديل الفترة';
+        document.getElementById('pStart').value = p.start;
+        document.getElementById('pEnd').value = p.end;
+        document.getElementById('pAccrual').value = p.accrual || 0;
+    } else {
+        title.innerHTML = '<i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> فترة جديدة (لكل الموظفين)';
+        document.getElementById('pStart').value = '';
+        document.getElementById('pEnd').value = '';
+        document.getElementById('pAccrual').value = settings.defaultAccrual || 0;
+    }
+    buildAccrualMatrix();
+    openModal('periodModal');
+}
+function savePeriodForm() {
+    if (!guardAdmin()) return;
+    var start = document.getElementById('pStart').value;
+    var end = document.getElementById('pEnd').value;
+    var accrual = parseFloat(document.getElementById('pAccrual').value) || 0;
+    if (!start || !end) { showToast('حدد تاريخ البداية والنهاية', 'error'); return; }
+    if (end < start) { showToast('تاريخ النهاية يجب أن يكون بعد البداية', 'error'); return; }
+    var overlap = rawPeriods.find(function(p) { return !p.employeeId && p.id !== editingPeriodId && periodsOverlap(start, end, p.start, p.end); });
+    if (overlap) { showToast('متداخلة مع فترة أخرى (' + overlap.start + ' ← ' + overlap.end + ')', 'error'); return; }
+    var accruals = {};
+    document.querySelectorAll('#pAccrualMatrix .acc-in').forEach(function(inp) {
+        var eid = inp.getAttribute('data-eid'), m = inp.getAttribute('data-m');
+        var v = parseFloat(inp.value);
+        if (isNaN(v)) v = 0;
+        if (!accruals[eid]) accruals[eid] = {};
+        accruals[eid][m] = v;
+    });
+    if (editingPeriodId) {
+        var existing = rawPeriods.find(function(p) { return p.id === editingPeriodId; });
+        var validDates = new Set(dateRangeArray(start, end));
+        var trimmed = {};
+        var attAll = (existing && existing.attendance) || {};
+        Object.keys(attAll).forEach(function(eid) {
+            trimmed[eid] = {};
+            Object.keys(attAll[eid] || {}).forEach(function(d) { if (validDates.has(d)) trimmed[eid][d] = attAll[eid][d]; });
+        });
+        periodsRef.child(editingPeriodId).update({ start: start, end: end, accrual: accrual, accruals: accruals, attendance: trimmed })
+            .then(function() { showToast('تم تعديل الفترة بنجاح', 'success'); })
+            .catch(function(e) { showToast('خطأ: ' + e.message, 'error'); });
+    } else {
+        var newId = start.slice(0, 7) + '_' + end.slice(0, 7);
+        if (rawPeriods.find(function(p) { return p.id === newId; })) newId = String(Date.now());
+        periodsRef.child(newId).set({ start: start, end: end, accrual: accrual, accruals: accruals, attendance: {} })
+            .then(function() { showToast('تمت إضافة الفترة لكل الموظفين', 'success'); })
+            .catch(function(e) { showToast('خطأ: ' + e.message, 'error'); });
+    }
+    closeModal('periodModal');
+}
+function confirmDeletePeriod(id) {
+    if (!guardAdmin()) return;
+    var p = periods.find(function(x) { return x.id === id; });
+    if (!p) return;
+    showConfirm('حذف الفترة', 'هل أنت متأكد من حذف فترة (' + p.start + ' ← ' + p.end + ')؟ سيتم حذف حضور كل الموظفين المسجل فيها.', function() {
+        periodsRef.child(id).remove().then(function() { showToast('تم حذف الفترة', 'success'); });
+    });
+}
+
+/* ========== DAY STATUS MODAL ========== */
+function openDayModal(employeeId, periodId, dateStr) {
+    if (!guardAdmin()) return;
+    selectedDayEmpId = employeeId;
+    currentEmployeeId = employeeId;
+    currentPeriodId = periodId;
+    selectedDayDate = dateStr;
+    var p = periods.find(function(x) { return x.id === periodId; });
+    var current = (((p && p.attendanceAll) || {})[employeeId] || {})[dateStr] || 'unset';
+    document.getElementById('modalTitle').innerHTML = '<i class="fa-solid fa-calendar-day" aria-hidden="true"></i> تحديث يوم ' + escapeHtml(dateStr) + ' — ' + escapeHtml(employeeName(employeeId));
+    var grid = document.getElementById('statusChoiceGrid');
+    grid.innerHTML = Object.keys(STATUS_META).map(function(key) {
+        var meta = STATUS_META[key];
+        return '<button class="status-choice ' + meta.cls + (key === current ? ' selected' : '') + '" onclick="setDayStatus(&#039;' + key + '&#039;)">' + escapeHtml(meta.label) + '</button>';
+    }).join('');
+    openModal('statusModal');
+}
+function setDayStatus(status) {
+    if (!currentUser) return;
+    if (!currentPeriodId || !selectedDayDate || !selectedDayEmpId) return;
+    periodsRef.child(currentPeriodId + '/attendance/' + selectedDayEmpId + '/' + selectedDayDate).set(status)
+        .then(function() { showToast('تم التحديث', 'success'); });
+    closeModal('statusModal');
+}
+
+/* ========== ACCRUAL MATRIX ========== */
+function monthsInRange(start, end) {
+    var set = {};
+    dateRangeArray(start, end).forEach(function(d) { set[d.slice(0, 7)] = true; });
+    return Object.keys(set).sort();
+}
+function buildAccrualMatrix() {
+    var host = document.getElementById('pAccrualMatrix');
+    if (!host) return;
+    var start = document.getElementById('pStart').value;
+    var end = document.getElementById('pEnd').value;
+    var prev = {};
+    document.querySelectorAll('#pAccrualMatrix .acc-in').forEach(function(inp) {
+        prev[inp.getAttribute('data-eid') + '|' + inp.getAttribute('data-m')] = inp.value;
+    });
+    if (!start || !end || end < start) {
+        host.innerHTML = '<div style="color:var(--text-muted); font-size:0.72rem; padding:8px;">حدد تاريخ البداية والنهاية أولاً</div>';
+        return;
+    }
+    var months = monthsInRange(start, end);
+    var defAcc = parseFloat(document.getElementById('pAccrual').value) || 0;
+    var p = editingPeriodId ? periods.find(function(x) { return x.id === editingPeriodId; }) : null;
+    var empIds = empIds().slice().sort(function(a, b) {
+        return (parseInt(employees[a].code, 10) || 0) - (parseInt(employees[b].code, 10) || 0);
+    });
+    if (!empIds.length) {
+        host.innerHTML = '<div style="color:var(--text-muted); font-size:0.72rem; padding:8px;">لا يوجد موظفون</div>';
+        return;
+    }
+    var head = '<tr><th class="acc-emp-col">الموظف</th>' + months.map(function(m) {
+        return '<th>' + MONTH_NAMES[Number(m.slice(5, 7)) - 1] + '<br><span style="font-weight:400; opacity:0.7;">' + m.slice(0, 4) + '</span></th>';
+    }).join('') + '</tr>';
+    var rows = empIds.map(function(eid) {
+        var e = employees[eid];
+        var empAcc = (p && p.accruals && p.accruals[eid] != null) ? p.accruals[eid] : null;
+        var flat = (typeof empAcc === 'number') ? empAcc : null;
+        var cells = months.map(function(m) {
+            var pk = eid + '|' + m;
+            var v;
+            if (prev[pk] !== undefined) v = prev[pk];
+            else if (flat != null) v = flat / months.length;
+            else if (empAcc && typeof empAcc === 'object' && empAcc[m] != null) v = empAcc[m];
+            else v = defAcc;
+            return '<td style="text-align:center;"><input type="number" step="0.01" class="acc-in" data-eid="' + escapeHtml(eid) + '" data-m="' + m + '" value="' + v + '"></td>';
+        }).join('');
+        return '<tr><td class="acc-emp-col"><span class="badge" style="background:var(--accent-light); color:var(--accent); margin-left:4px;">' + escapeHtml(e.code || '—') + '</span>' + escapeHtml(e.name || '') + '</td>' + cells + '</tr>';
+    }).join('');
+    host.innerHTML = '<table>' + head + rows + '</table>';
+}
+
+/* ========== GRID (شبكة الحضور الشهرية) ========== */
+var WD_LETTERS = ['أ','إ','ث','ر','خ','ج','س'];
+function gridMonthsOf(p) {
+    var set = {};
+    (p.daysList || dateRangeArray(p.start, p.end)).forEach(function(d) { set[d.slice(0, 7)] = true; });
+    return Object.keys(set).sort();
+}
+function getActivePeriod() {
+    var today = todayISO();
+    var active = periods.find(function(p) { return today >= p.start && today <= p.end; });
+    if (active) return active;
+    var past = periods.filter(function(p) { return p.start <= today; });
+    if (past.length) return past[past.length - 1];
+    return periods[0] || null;
+}
+function openPeriodInGrid(id) {
+    gridPeriodId = id;
+    gridMonth = null;
+    switchTab('grid');
+}
+function onGridPeriodChange() {
+    gridPeriodId = document.getElementById('gridPeriodSelect').value || null;
+    gridMonth = null;
+    renderGrid();
+}
+function renderGrid() {
+    var host = document.getElementById('gridHost');
+    if (!host) return;
+    if (!periods.length) {
+        host.innerHTML = '<div class="empty-state"><i class="fa-solid fa-table-cells" aria-hidden="true"></i><div>لا توجد فترات مسجلة بعد</div></div>';
+        return;
+    }
+    var pSelect = document.getElementById('gridPeriodSelect');
+    if (pSelect) {
+        pSelect.innerHTML = periods.map(function(p) {
+            return '<option value="' + p.id + '">' + escapeHtml(p.start) + ' ← ' + escapeHtml(p.end) + '</option>';
+        }).join('');
+        if (!gridPeriodId || !periods.find(function(p) { return p.id === gridPeriodId; })) {
+            var ap = getActivePeriod();
+            gridPeriodId = ap ? ap.id : periods[0].id;
+        }
+        pSelect.value = gridPeriodId;
+    }
+    var currentP = periods.find(function(p) { return p.id === gridPeriodId; });
+    if (!currentP) return;
+
+    var months = gridMonthsOf(currentP);
+    var mSelect = document.getElementById('gridMonthSelect');
+    if (mSelect) {
+        mSelect.innerHTML = months.map(function(m) {
+            var y = m.slice(0, 4), mn = MONTH_NAMES[Number(m.slice(5, 7)) - 1];
+            return '<option value="' + m + '">' + mn + ' ' + y + '</option>';
+        }).join('');
+        if (!gridMonth || months.indexOf(gridMonth) === -1) {
+            var currentM = todayISO().slice(0, 7);
+            gridMonth = (months.indexOf(currentM) !== -1) ? currentM : months[0];
+        }
+        mSelect.value = gridMonth;
+    }
+
+    var datesInMonth = (currentP.daysList || dateRangeArray(currentP.start, currentP.end)).filter(function(d) {
+        return d.slice(0, 7) === gridMonth;
+    });
+
+    var empIds = empIds().slice().sort(function(a, b) {
+        return (parseInt(employees[a].code, 10) || 0) - (parseInt(employees[b].code, 10) || 0);
+    });
+
+    if (!empIds.length) {
+        host.innerHTML = '<div class="empty-state"><i class="fa-solid fa-users-slash" aria-hidden="true"></i><div>لا يوجد موظفون بالسيستم</div></div>';
+        return;
+    }
+
+    var headRow = '<tr><th class="grid-emp-head">الموظف</th>' + datesInMonth.map(function(d) {
+        var dayNum = Number(d.slice(8, 10));
+        var wdInitial = WD_LETTERS[weekdayOf(d)];
+        return '<th class="grid-day">' + dayNum + '<br><span style="font-weight:400; opacity:0.75;">' + wdInitial + '</span></th>';
+    }).join('') + '<th style="text-align:center;">حضور</th><th style="text-align:center;">غياب</th><th style="text-align:center;">إجازة</th><th style="text-align:center;">مرضي</th></tr>';
+
+    var bodyRows = empIds.map(function(eid) {
+        var emp = employees[eid];
+        var attMap = (currentP.attendanceAll && currentP.attendanceAll[eid]) || {};
+        var counts = { work: 0, absent: 0, paid_leave: 0, sick: 0 };
+
+        var cells = datesInMonth.map(function(d) {
+            var st = attMap[d] || 'unset';
+            if (counts[st] !== undefined) counts[st]++;
+            var meta = STATUS_META[st] || STATUS_META.unset;
+            var clickAttr = isEmployeeRole() ? '' : ' onclick="cycleGridCellStatus(&#039;' + escapeHtml(eid) + '&#039;,&#039;' + escapeHtml(currentP.id) + '&#039;,&#039;' + escapeHtml(d) + '&#039;)"';
+            return '<td class="grid-cell ' + meta.cls + '"' + clickAttr + ' title="' + escapeHtml(emp.name) + ' — ' + d + ' (' + escapeHtml(meta.label) + ')">' + escapeHtml(meta.short) + '</td>';
+        }).join('');
+
+        return '<tr>' +
+            '<td class="grid-emp"><input type="checkbox" ' + (picked.has(eid) ? 'checked' : '') + ' onchange="pickOne(&#039;' + escapeHtml(eid) + '&#039;, this.checked)"> <span class="badge" style="background:var(--accent-light); color:var(--accent); margin-left:4px;">' + escapeHtml(emp.code || '—') + '</span>' + escapeHtml(emp.name || '') + '</td>' +
+            cells +
+            '<td style="text-align:center; font-weight:700; color:var(--accent);">' + counts.work + '</td>' +
+            '<td style="text-align:center; font-weight:700; color:var(--danger);">' + counts.absent + '</td>' +
+            '<td style="text-align:center; font-weight:700; color:var(--info);">' + counts.paid_leave + '</td>' +
+            '<td style="text-align:center; font-weight:700; color:var(--warning);">' + counts.sick + '</td>' +
+            '</tr>';
+    }).join('');
+
+    host.innerHTML = '<table id="gridTable"><thead>' + headRow + '</thead><tbody>' + bodyRows + '</tbody></table>';
+}
+
+function cycleGridCellStatus(eid, pid, dateStr) {
+    if (!currentUser) return;
+    var p = periods.find(function(x) { return x.id === pid; });
+    var current = (((p && p.attendanceAll) || {})[eid] || {})[dateStr] || 'unset';
+    var sequence = ['work', 'absent', 'paid_leave', 'sick', 'travel', 'holiday_balance', 'holiday_money', 'injury', 'unset'];
+    var idx = sequence.indexOf(current);
+    var nextStatus = sequence[(idx + 1) % sequence.length];
+    periodsRef.child(pid + '/attendance/' + eid + '/' + dateStr).set(nextStatus);
+}
+
+function markAllWork() {
+    if (!currentUser) return;
+    if (!gridPeriodId || !gridMonth) return;
+    var currentP = periods.find(function(p) { return p.id === gridPeriodId; });
+    if (!currentP) return;
+    var datesInMonth = (currentP.daysList || dateRangeArray(currentP.start, currentP.end)).filter(function(d) {
+        return d.slice(0, 7) === gridMonth;
+    });
+    var updates = {};
+    empIds().forEach(function(eid) {
+        var attMap = (currentP.attendanceAll && currentP.attendanceAll[eid]) || {};
+        datesInMonth.forEach(function(d) {
+            if (!attMap[d] || attMap[d] === 'unset') {
+                updates[gridPeriodId + '/attendance/' + eid + '/' + d] = 'work';
+            }
+        });
+    });
+    if (Object.keys(updates).length === 0) {
+        showToast('كل الأيام مسجلة بالفعل لهذا الشهر', 'info');
+        return;
+    }
+    periodsRef.update(updates).then(function() {
+        showToast('تم تسجيل جميع الأيام المتبقية كحضور للشهر', 'success');
+    });
+}
+
+/* ========== EMPLOYEES MANAGEMENT ========== */
+function renderEmployeesTable() {
+    var tbody = document.getElementById('employeesTableBody');
+    var ids = empIds();
+    if (!ids.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:20px; color:var(--text-muted);">لا يوجد موظفون. انقر "إضافة موظف" للأعلى.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = ids.map(function(id) {
+        var e = employees[id];
+        var s = employeeSummary(id);
+        return '<tr>' +
+            '<td><span class="badge" style="background:var(--accent-light); color:var(--accent);">' + escapeHtml(e.code || '—') + '</span></td>' +
+            '<td><b>' + escapeHtml(e.name || '') + '</b></td>' +
+            '<td>' + escapeHtml(e.department || '—') + '</td>' +
+            '<td>' + Number(e.openingBalance || 0).toFixed(2) + ' يوم</td>' +
+            '<td>' + s.periodsCount + ' فترة</td>' +
+            '<td style="text-align:center; white-space:nowrap;">' +
+            '<button class="btn-ghost btn-sm" onclick="openEmployeeModal(&#039;' + escapeHtml(id) + '&#039;)" title="تعديل"><i class="fa-solid fa-pen" aria-hidden="true"></i></button> ' +
+            (isEmployeeRole() ? '' : '<button class="btn-danger btn-sm" onclick="confirmDeleteEmployee(&#039;' + escapeHtml(id) + '&#039;)" title="حذف"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>') +
+            '</td></tr>';
+    }).join('');
+}
+
+function openEmployeeModal(id) {
+    if (!guardAdmin()) return;
+    editingEmployeeId = id || null;
+    var title = document.getElementById('employeeModalTitle');
+    if (editingEmployeeId) {
+        var e = employees[editingEmployeeId];
+        title.innerHTML = '<i class="fa-solid fa-user-pen" aria-hidden="true"></i> تعديل بيانات الموظف';
+        document.getElementById('eCode').value = e.code || '';
+        document.getElementById('eName').value = e.name || '';
+        document.getElementById('eDept').value = e.department || '';
+        document.getElementById('eOpeningBalance').value = e.openingBalance || 0;
+    } else {
+        title.innerHTML = '<i class="fa-solid fa-user-plus" aria-hidden="true"></i> إضافة موظف جديد';
+        document.getElementById('eCode').value = '';
+        document.getElementById('eName').value = '';
+        document.getElementById('eDept').value = '';
+        document.getElementById('eOpeningBalance').value = 0;
+    }
+    openModal('employeeModal');
+}
+
+function saveEmployeeForm() {
+    if (!guardAdmin()) return;
+    var code = document.getElementById('eCode').value.trim();
+    var name = document.getElementById('eName').value.trim();
+    var dept = document.getElementById('eDept').value.trim();
+    var openBal = parseFloat(document.getElementById('eOpeningBalance').value) || 0;
+
+    if (!code || !name) {
+        showToast('يرجى إدخال الرقم الكودي والاسم', 'error');
+        return;
+    }
+
+    var empId = editingEmployeeId || ('emp_' + Date.now());
+    employeesRef.child(empId).set({ code: code, name: name, department: dept, openingBalance: openBal })
+        .then(function() {
+            showToast('تم حفظ بيانات الموظف بنجاح', 'success');
+            closeModal('employeeModal');
+        })
+        .catch(function(err) {
+            showToast('خطأ أثناء الحفظ: ' + err.message, 'error');
+        });
+}
+
+function confirmDeleteEmployee(id) {
+    if (!guardAdmin()) return;
+    var e = employees[id];
+    if (!e) return;
+    showConfirm('حذف الموظف', 'هل أنت متأكد من حذف الموظف "' + e.name + '"؟ سيظل سجله التاريخي متاحاً في الفترات السابقة.', function() {
+        employeesRef.child(id).remove().then(function() {
+            showToast('تم حذف الموظف', 'success');
+        });
+    });
+}
+
+/* ========== SETTINGS TAB ========== */
+function renderSettingsForm() {
+    document.getElementById('setCompanyName').value = settings.companyName || '';
+    document.getElementById('setDefaultAccrual').value = settings.defaultAccrual || 0;
+}
+
+function saveSettings() {
+    if (!guardAdmin()) return;
+    var cName = document.getElementById('setCompanyName').value.trim();
+    var dAcc = parseFloat(document.getElementById('setDefaultAccrual').value) || 0;
+    settingsRef.update({ companyName: cName, defaultAccrual: dAcc }).then(function() {
+        showToast('تم حفظ الإعدادات العامة', 'success');
+    });
+}
+
+
+function renderSettingsLegend() {
+    var leg = document.getElementById('settingsLegend');
+    if (!leg) return;
+    leg.innerHTML = Object.values(STATUS_META).map(function(m) {
+        return '<span><i class="' + m.cls + '"></i>' + escapeHtml(m.label) + '</span>';
+    }).join('');
+}
+
+/* ========== EXPORT / IMPORT / CLEAR ALL ========== */
+function exportExcelMultiSheet() {
+    if (typeof XLSX === 'undefined') { showToast('مكتبة Excel غير محملة', 'error'); return; }
+    var wb = XLSX.utils.book_new();
+
+    // Sheet 1: الموظفون والخيارات
+    var empData = empIds().map(function(id) {
+        var e = employees[id];
+        var s = employeeSummary(id);
+        return {
+            'الكود': e.code || '',
+            'اسم الموظف': e.name || '',
+            'القسم': e.department || '',
+            'الرصيد الافتتاحي': e.openingBalance || 0,
+            'أيام الحضور': s.work,
+            'أيام الغياب': s.absent,
+            'المرضي': s.sick,
+            'إصابة عمل': s.injury,
+            'بدل رسمية (رصيد)': s.holiday_balance,
+            'بدل رسمية (نقدي)': s.holiday_money,
+            'رصيد الإجازات المتبقي': Number(s.balance).toFixed(2)
+        };
+    });
+    var wsEmp = XLSX.utils.json_to_sheet(empData);
+    XLSX.utils.book_append_sheet(wb, wsEmp, "كشف الموظفين والأرصاد");
+
+    // Sheet 2: الفترات المشتركة
+    var periodData = periods.map(function(p) {
+        return {
+            'تاريخ البداية': p.start,
+            'تاريخ النهاية': p.end,
+            'إجمالي الأيام': p.days,
+            'الاستحقاق الافتراضي': p.accrual
+        };
+    });
+    var wsP = XLSX.utils.json_to_sheet(periodData);
+    XLSX.utils.book_append_sheet(wb, wsP, "سجل الفترات");
+
+    XLSX.writeFile(wb, "تقرير_حضور_وإجازات_الموظفين.xlsx");
+    showToast('تم تصدير ملف Excel بنجاح', 'success');
+}
+
+function exportJSON() {
+    var data = { settings: settings, employees: employees, periods: rawPeriods };
+    var str = JSON.stringify(data, null, 2);
+    var blob = new Blob([str], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'backup_attendance_' + todayISO() + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('تم تصدير النسخة الاحتياطية', 'success');
+}
+
+function importJSON(event) {
+    if (!guardAdmin()) return;
+    var file = event.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            var data = JSON.parse(e.target.result);
+            if (data.settings) delete data.settings.adminPass;
+            if (data.settings) settingsRef.set(data.settings);
+            if (data.employees) employeesRef.set(data.employees);
+            if (data.periods) {
+                var pMap = {};
+                if (Array.isArray(data.periods)) {
+                    data.periods.forEach(function(p) { if (p.id) pMap[p.id] = p; });
+                } else pMap = data.periods;
+                periodsRef.set(pMap);
+            }
+            showToast('تم استيراد النسخة الاحتياطية بنجاح', 'success');
+        } catch (err) {
+            showToast('الملف غير صالح: ' + err.message, 'error');
+        }
+    };
+    reader.readAsText(file);
+}
+
+function confirmClearAll() {
+    if (!guardAdmin()) return;
+    showConfirm('مسح كلي نهائي', 'تحذير شديد: هل أنت متأكد من مسح جميع بيانات القاعدة بالكامل؟ لن يمكنك استرجاعها إلا بوجود نسخة احتياطية.', function() {
+        db.ref('attn_multi').remove().then(function() {
+            showToast('تم مسح جميع البيانات', 'info');
+        });
+    });
+}
+
+/* ========== الترتيب والتحديد المتعدد والمستخدمون ========== */
+function empIds() {
+    return Object.keys(employees).sort(function(a, b) {
+        var x = String(employees[a].code || ''), y = String(employees[b].code || '');
+        return (!x - !y) || x.localeCompare(y, 'en', { numeric: true });
+    });
+}
+var picked = new Set();
+function showPicked() {
+    document.getElementById('pickCount').textContent = picked.size;
+    document.getElementById('pickAll').checked = picked.size > 0 && picked.size === empIds().length;
+}
+function pickOne(id, on) { if (on) picked.add(id); else picked.delete(id); showPicked(); }
+function pickEveryone(on) { picked = new Set(on ? empIds() : []); renderGrid(); showPicked(); }
+function applyBulk() {
+    var p = periods.find(function(x) { return x.id === gridPeriodId; });
+    var from = document.getElementById('bulkFrom').value, to = document.getElementById('bulkTo').value;
+    var st = document.getElementById('bulkStatus').value;
+    var ids = empIds().filter(function(id) { return picked.has(id); });
+    if (!currentUser || !p || !ids.length) { showToast('حدد الموظفين أولاً', 'error'); return; }
+    if (!from || !to || from > to || from < p.start || to > p.end) { showToast('حدد تاريخين داخل الفترة المعروضة', 'error'); return; }
+    var updates = {}, changed = 0;
+    ids.forEach(function(id) {
+        dateRangeArray(from, to).forEach(function(d) {
+            var old = ((p.attendanceAll || {})[id] || {})[d];
+            if (old && old !== 'unset' && old !== st) changed++;
+            updates[p.id + '/attendance/' + id + '/' + d] = st;
+        });
+    });
+    showConfirm('تطبيق على المحددين', STATUS_META[st].label + ' لعدد ' + ids.length + ' موظف من ' + from + ' إلى ' + to + (changed ? '. سيتم تغيير ' + changed + ' خانة مسجلة.' : ''), function() {
+        periodsRef.update(updates).then(function() { picked.clear(); renderGrid(); showPicked(); showToast('تم التطبيق', 'success'); })
+            .catch(function(e) { showToast('خطأ: ' + e.message, 'error'); });
+    });
+}
+document.getElementById('bulkStatus').innerHTML = Object.keys(STATUS_META).map(function(k) { return '<option value="' + k + '">' + STATUS_META[k].label + '</option>'; }).join('');
+
+async function addUser() {
+    if (!guardAdmin()) return;
+    var user = cleanUser(document.getElementById('uMail').value), pass = document.getElementById('uPass').value;
+    if (!user || pass.length < 6) { showToast('اكتب اسم مستخدم بدون نقاط، وكلمة مرور 6 على الأقل', 'error'); return; }
+    try {
+        var ref = db.ref('attn_multi/users/' + user);
+        if ((await ref.get()).exists()) { showToast('اسم المستخدم موجود بالفعل', 'error'); return; }
+        var salt = crypto.randomUUID();
+        await ref.set({ role: 'editor', name: document.getElementById('uName').value.trim() || user, salt: salt, hash: await hashPass(salt, pass) });
+        ['uName', 'uMail', 'uPass'].forEach(function(i) { document.getElementById(i).value = ''; });
+        showToast('تمت إضافة المستخدم', 'success');
+    } catch (e) { showToast('خطأ: ' + e.message, 'error'); }
+}
+function removeUser(id) {
+    if (guardAdmin()) showConfirm('حذف المستخدم', 'حذف هذا المستخدم؟', function() { db.ref('attn_multi/users/' + id).remove(); });
+}
+function watchUsers() {
+    db.ref('attn_multi/users').on('value', function(snap) {
+        var users = snap.val() || {};
+        document.getElementById('usersList').innerHTML = Object.keys(users).map(function(id) {
+            return '<div style="padding:6px 0">' + escapeHtml(users[id].name || '') + ' (' + escapeHtml(id) + ')' + (users[id].role === 'admin' ? ' — أدمن' : ' <button class="btn-danger btn-sm" onclick="removeUser(&#039;' + escapeHtml(id) + '&#039;)">حذف</button>') + '</div>';
+        }).join('');
+    });
+}
+if (!firebaseInitError) { firstLoadDone = { settings: true, periods: true, employees: true }; hideLoading(); initLogin(); }
+</script>
+</body>
+</html>

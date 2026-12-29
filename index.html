@@ -247,6 +247,9 @@ tr.clickable-row:hover { background-color: var(--accent-light) !important; }
     .status-choice-grid { grid-template-columns: 1fr 1fr; }
 }
 body:not([data-view="tab-dashboard"]):not([data-view="tab-calendar"]) #employeeSelect { display: none !important; }
+#loginFormEmp select { width: 100%; padding: 12px; font-size: 0.95rem; }
+button.login-link { display: block; margin: 18px auto 0; background: none; border: 0; box-shadow: none; color: var(--text-secondary); font-size: 0.74rem; text-decoration: underline; }
+button.login-link:hover { background: none; color: var(--accent); }
 </style>
 <base target="_blank">
 </head>
@@ -263,12 +266,17 @@ body:not([data-view="tab-dashboard"]):not([data-view="tab-calendar"]) #employeeS
         <div class="login-logo"><i class="fa-solid fa-people-group" aria-hidden="true"></i></div>
         <h2>نظام حضور وإجازات الموظفين</h2>
         <p class="login-sub" id="loginCompany">DREAMS RESORTS EGYPT</p>
-        <label for="loginEmployeeSelect">موظف؟ اختر اسمك لعرض رصيدك وحضورك</label>
-        <select id="loginEmployeeSelect"></select>
-        <button class="btn-success" onclick="doEmployeeLogin()" style="width:100%; justify-content:center; margin-bottom:16px;">عرض ملفي</button>
-        <label for="loginEmail">للمديرين والأدمن: اسم المستخدم</label><input id="loginEmail" type="text" autocapitalize="none">
-        <label for="loginPass">كلمة المرور</label><input id="loginPass" type="password" onkeydown="if(event.key==='Enter')doLogin()">
-        <button onclick="doLogin()" style="width:100%; justify-content:center;">دخول</button>
+        <div id="loginFormEmp">
+            <label for="loginEmployeeSelect">اختر اسمك</label>
+            <select id="loginEmployeeSelect" onchange="if(this.value)doEmployeeLogin()"></select>
+            <button type="button" class="login-link" onclick="showAdminLogin(true)">دخول المديرين</button>
+        </div>
+        <div id="loginFormAdmin" style="display:none">
+            <label for="loginEmail">اسم المستخدم</label><input id="loginEmail" type="text" autocapitalize="none">
+            <label for="loginPass">كلمة المرور</label><input id="loginPass" type="password" onkeydown="if(event.key==='Enter')doLogin()">
+            <button onclick="doLogin()" style="width:100%; justify-content:center;">دخول</button>
+            <button type="button" class="login-link" onclick="showAdminLogin(false)">رجوع لاختيار الاسم</button>
+        </div>
     </div>
 </div>
 
@@ -863,6 +871,10 @@ function renderLoginSelect() {
     var sel = document.getElementById('loginEmployeeSelect'), old = sel.value;
     sel.innerHTML = '<option value="">اختر اسمك</option>' + empIds().map(function(id) { return '<option value="' + escapeHtml(id) + '">' + escapeHtml((employees[id].code || '') + ' - ' + employeeName(id)) + '</option>'; }).join('');
     sel.value = old;
+}
+function showAdminLogin(on) {
+    document.getElementById('loginFormAdmin').style.display = on ? 'block' : 'none';
+    document.getElementById('loginFormEmp').style.display = on ? 'none' : 'block';
 }
 function doEmployeeLogin() {
     var id = document.getElementById('loginEmployeeSelect').value;
